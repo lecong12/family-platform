@@ -77,6 +77,7 @@ router.post('/clans', isSuperAdmin, async (req, res) => {
             clanId: clan._id, userId: req.user.id, role: 'clan_owner',
             status: 'active', invitedBy: req.user.id, joinedAt: new Date()
         });
+        await User.updateOne({ _id: req.user.id }, { $set: { accessApproved: true } });
         return res.status(201).json({ success: true, clan });
     } catch (error) {
         if (error.code === 11000) {
@@ -169,6 +170,7 @@ router.post('/clans/:clanId/memberships', isSuperAdmin, async (req, res) => {
             { $set: { role, status: 'active', invitedBy: req.user.id, joinedAt: new Date() } },
             { upsert: true, new: true, runValidators: true }
         );
+        await User.updateOne({ _id: user._id }, { $set: { accessApproved: true } });
         return res.status(201).json({ success: true, membership });
     } catch (error) {
         console.error('Assign clan membership failed:', error);

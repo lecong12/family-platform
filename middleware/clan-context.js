@@ -23,6 +23,8 @@ const requireClanContext = async (req, res, next) => {
         if (req.user?.platformRole === 'super_admin') {
             req.clan = clan;
             req.clanMembership = { role: 'super_admin', status: 'active' };
+            req.user.role = 'owner';
+            req.user.inputBranch = null;
             return next();
         }
 
@@ -38,6 +40,9 @@ const requireClanContext = async (req, res, next) => {
 
         req.clan = clan;
         req.clanMembership = membership;
+        const membershipRole = { clan_owner: 'owner', editor: 'admin', viewer: 'viewer' }[membership.role] || 'viewer';
+        req.user.role = membershipRole;
+        req.user.inputBranch = membership.inputBranch || null;
         next();
     } catch (error) {
         console.error('Lỗi xác định phạm vi dòng họ:', error);
