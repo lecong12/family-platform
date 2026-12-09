@@ -1,26 +1,26 @@
 :root {
-    --app-bg: #efede7;
-    --app-surface: #f3f2ee;
-    --app-surface-muted: #eae8e2;
-    --app-border: #d8d4ca;
-    --app-text: #29374a;
-    --app-muted: #778294;
-    --app-sidebar: #efede7;
-    --app-sidebar-text: #3c4655;
-    --app-sidebar-muted: #727c8a;
-    --app-sidebar-border: #e1ddd5;
-    --app-sidebar-hover: rgba(56, 44, 24, 0.05);
-    --app-sidebar-active: linear-gradient(100deg, rgba(190, 122, 39, 0.12), rgba(190, 122, 39, 0.05));
-    --app-sidebar-active-hover: linear-gradient(100deg, rgba(190, 122, 39, 0.17), rgba(190, 122, 39, 0.07));
-    --app-sidebar-active-text: #70491f;
-    --app-sidebar-active-icon: #a76d2a;
-    --app-sidebar-indicator: #c48738;
-    --app-accent: #bd782c;
-    --app-accent-soft: #f4eadb;
+    --app-bg: #0b1220;
+    --app-surface: #121d2d;
+    --app-surface-muted: #1b2a3d;
+    --app-border: #2b3b50;
+    --app-text: #e6edf5;
+    --app-muted: #9aabc0;
+    --app-sidebar: #0e1928;
+    --app-sidebar-text: #d8e2ee;
+    --app-sidebar-muted: #91a3b9;
+    --app-sidebar-border: #26364a;
+    --app-sidebar-hover: rgba(148, 163, 184, 0.08);
+    --app-sidebar-active: linear-gradient(100deg, rgba(20, 184, 166, 0.18), rgba(99, 102, 241, 0.08));
+    --app-sidebar-active-hover: linear-gradient(100deg, rgba(20, 184, 166, 0.24), rgba(99, 102, 241, 0.12));
+    --app-sidebar-active-text: #99f6e4;
+    --app-sidebar-active-icon: #5eead4;
+    --app-sidebar-indicator: #2dd4bf;
+    --app-accent: #2dd4bf;
+    --app-accent-soft: rgba(45, 212, 191, 0.14);
     --app-shadow: 0 8px 24px rgba(27, 45, 75, 0.06);
     --app-control-height: 42px;
     --app-control-radius: 10px;
-    --app-focus-ring: 0 0 0 3px rgba(189, 120, 44, 0.15);
+    --app-focus-ring: 0 0 0 3px rgba(45, 212, 191, 0.22);
 }
 
 .app-main :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), select, textarea),

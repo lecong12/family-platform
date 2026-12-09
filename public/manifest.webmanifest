@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Gia Phả Họ Lê Công",
-  "short_name": "Gia Phả Lê Công",
-  "description": "Ứng dụng quản lý, lưu giữ và tra cứu gia phả Họ Lê Công.",
+  "name": "Nền tảng Gia Phả Số",
+  "short_name": "Gia Phả Số",
+  "description": "Nền tảng quản lý, lưu giữ và tra cứu gia phả đa dòng họ.",
   "lang": "vi",
   "start_url": "/",
   "scope": "/",
