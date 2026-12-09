@@ -25,7 +25,7 @@ async function main(){
  if(failed)throw Error('Có bản ghi chưa rõ chủ sở hữu hoặc xung đột mã. Không thay đổi dữ liệu.');
  if(!opt.apply){console.log('DRY RUN: dữ liệu chưa thay đổi.');return;}
  const session=await mongoose.startSession();try{await session.withTransaction(async()=>{for(const p of plans)for(const row of p.assigned.filter(x=>!x.existing)) {
-  if(p.name==='clan_book_contents' && row.id==='main') {
+  if(p.name==='member_sequences' && typeof row.id==='string') {\n   const legacy=await db.collection(p.name).findOne({_id:row.id},{session});\n   if(legacy){await db.collection(p.name).deleteOne({_id:row.id},{session});delete legacy._id;legacy.key=row.id;legacy._id=new mongoose.Types.ObjectId();legacy.clanId=new mongoose.Types.ObjectId(row.clanId);await db.collection(p.name).insertOne(legacy,{session});}\n  } else if(p.name==='clan_book_contents' && row.id==='main') {
    const legacy=await db.collection(p.name).findOne({_id:'main'},{session});
    if(legacy){await db.collection(p.name).deleteOne({_id:'main'},{session});delete legacy._id;legacy._id=new mongoose.Types.ObjectId();legacy.clanId=new mongoose.Types.ObjectId(row.clanId);await db.collection(p.name).insertOne(legacy,{session});}
   } else {
@@ -35,7 +35,7 @@ async function main(){
  const members=db.collection('members');await members.createIndex({clanId:1,id:1},{unique:true,name:'clanId_1_id_1'});if((await members.indexes()).some(x=>x.name==='id_1'))await members.dropIndex('id_1');
  const archives=db.collection('archive_items');await archives.createIndex({clanId:1,short_id:1},{unique:true,name:'clanId_1_short_id_1'});if((await archives.indexes()).some(x=>x.name==='short_id_1'))await archives.dropIndex('short_id_1');
  await db.collection('clan_book_contents').createIndex({clanId:1},{unique:true,sparse:true,name:'clanId_1_unique'});
- await db.collection('member_sequences').createIndex({clanId:1,_id:1},{unique:true,name:'clanId_1__id_1'});
+ await db.collection('member_sequences').createIndex({clanId:1,key:1},{unique:true,name:'clanId_1_key_1'});
  await db.collection('activities').createIndex({clanId:1,created_at:-1},{name:'clanId_1_created_at_-1'});
  await db.collection('contributionrequests').createIndex({clanId:1,status:1,created_at:-1},{name:'clanId_1_status_1_created_at_-1'});
  await db.collection('mapfeatures').createIndex({clanId:1,layer:1,province:1},{name:'clanId_1_layer_1_province_1'});
