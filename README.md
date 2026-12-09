@@ -11,7 +11,7 @@
 =======
 ### Tin tức và tư liệu 
 - Đăng tin tức và q
-### Nhập, xuất và đồng bộ.ou
+### Nhập, xuất và đ bộ.ou
 
 - Nhập và xuất dữ liệu CSV, GEDCOM.
 - Đồng bộ dữ liệu với Googlồ truyền thống.
