@@ -7,6 +7,12 @@ on:
     paths:
       # Rebuild whenever source code, the asset manifest, or any public asset changes.
       - 'public/**'
+      - 'server.js'
+      - 'routes/**'
+      - 'models/**'
+      - 'middleware/**'
+      - 'utils/**'
+      - 'test/**'
       - 'scripts/build-pdf-exporters.mjs'
       - 'package.json'
       - 'package-lock.json'
