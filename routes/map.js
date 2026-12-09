@@ -17,6 +17,20 @@ const validCoordinates = (lat, lng) =>
     (lat === null && lng === null) ||
     (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180);
 
+async function validateFeatureMemberIds(ids) {
+    const uniqueIds = [...new Set((Array.isArray(ids) ? ids : []).map(value => text(value, 32)).filter(Boolean))];
+    if (!uniqueIds.length) return [];
+    const found = await Member.find({ id: { $in: uniqueIds } }).select('id').lean();
+    const foundIds = new Set(found.map(member => String(member.id)));
+    const missing = uniqueIds.filter(id => !foundIds.has(id));
+    if (missing.length) {
+        const error = new Error('Một số thành viên gắn với vị trí không thuộc dòng họ đang chọn hoặc không tồn tại: ' + missing.join(', '));
+        error.status = 400;
+        throw error;
+    }
+    return uniqueIds;
+}
+
 router.get('/features', tenantAuth, async (req, res) => {
     try {
         const query = {};
@@ -99,12 +113,13 @@ router.post('/features', tenantAuth, async (req, res) => {
         if (!validCoordinates(latitude, longitude)) {
             return res.status(400).json({ success: false, message: 'Tọa độ không hợp lệ.' });
         }
+        const memberIds = await validateFeatureMemberIds(req.body.member_ids);
         const feature = await MapFeature.create({
             layer, title, category: text(req.body.category, 80),
             description: text(req.body.description, 3000), address: text(req.body.address, 500),
             province: text(req.body.province, 120), ward: text(req.body.ward, 120),
             hamlet:text(req.body.hamlet,180),province_code:text(req.body.province_code,12),ward_code:text(req.body.ward_code,12),location_precision:req.body.precision==='exact'?'exact':'ward',latitude,longitude,
-            member_ids: Array.isArray(req.body.member_ids) ? req.body.member_ids.map(v => text(v, 32)).filter(Boolean).slice(0, 100) : [],
+            member_ids: memberIds.slice(0, 100),
             image_url: text(req.body.image_url, 1000),
             created_by: req.user?.username || '', updated_by: req.user?.username || ''
         });
@@ -126,7 +141,7 @@ router.put('/features/:id', tenantAuth, async (req, res) => {
         if (!validCoordinates(feature.latitude, feature.longitude)) {
             return res.status(400).json({ success: false, message: 'Tọa độ không hợp lệ.' });
         }
-        if (Array.isArray(req.body.member_ids)) feature.member_ids = req.body.member_ids.map(v => text(v, 32)).filter(Boolean).slice(0, 100);
+        if (Array.isArray(req.body.member_ids)) feature.member_ids = (await validateFeatureMemberIds(req.body.member_ids)).slice(0, 100);
         feature.updated_by = req.user?.username || '';
         await feature.save();
         res.json({ success: true, feature });
@@ -147,4 +162,5 @@ router.delete('/features/:id', tenantAuth, async (req, res) => {
     }
 });
 
+router._test = { validateFeatureMemberIds };
 module.exports = router;
