@@ -1,0 +1,28 @@
+name: Family Platform migration checks
+
+on:
+  push:
+    branches:
+      - migration/import-ho-le-cong
+    paths:
+      - 'scripts/convert-family-app-backup.js'
+      - 'test/convert-family-app-backup.test.js'
+      - 'routes/data-backup.js'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  migration-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: node --test test/convert-family-app-backup.test.js
+      - run: npm test

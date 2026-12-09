@@ -253,7 +253,7 @@ router.post('/restore', async (req, res) => {
 
     let decodedCollections;
     try {
-        decodedCollections = Object.fromEntries(restoreNames.map(name => [
+        decodedCollections = Object.fromEntries(collectionNames.map(name => [
             name,
             backup.collections[name].map(decode)
         ]));
@@ -272,6 +272,12 @@ router.post('/restore', async (req, res) => {
                 if (rows.length) await collection.insertMany(rows, { session, ordered: true });
                 counts[name] = rows.length;
             }
+            // Import historical audit records by appending; never erase existing target-clan audit history.
+            const auditRows = decodedCollections.member_audits;
+            if (auditRows.length) {
+                await mongoose.connection.db.collection('member_audits').insertMany(auditRows, { session, ordered: true });
+            }
+            counts.member_audits = auditRows.length;
         });
 
         await BackupRecord.create([{
@@ -285,7 +291,7 @@ router.post('/restore', async (req, res) => {
         }], { session });
         return res.json({
             success: true,
-            message: 'Đã phục hồi dữ liệu riêng của dòng họ. Dữ liệu các dòng họ khác, tài khoản, membership và nhật ký kiểm toán được giữ nguyên.',
+            message: 'Đã phục hồi dữ liệu riêng của dòng họ; nhật ký kiểm toán nguồn được bổ sung, nhật ký đích hiện có được giữ nguyên.',
             clan: { id: String(req.clan._id), name: req.clan.name },
             restored_counts: counts
         });

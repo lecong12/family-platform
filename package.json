@@ -12,7 +12,8 @@
     "start": "node server.js",
     "test": "node --test",
     "migrate:tenant-data": "node scripts/migrate-tenant-data.js",
-    "migrate:tenant-empty": "node scripts/migrate-tenant-data.js --verify-empty"
+    "migrate:tenant-empty": "node scripts/migrate-tenant-data.js --verify-empty",
+    "migration:convert-family-app": "node scripts/convert-family-app-backup.js"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.3.1",
