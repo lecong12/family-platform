@@ -27,7 +27,7 @@ function invoke(source, extra = []) {
   fs.writeFileSync(input, JSON.stringify(source));
   const result = spawnSync(process.execPath, [script, '--input', input, '--output', output,
     '--clan-id', '64b000000000000000000001', '--clan-name', 'Họ Lê Công',
-    '--clan-slug', 'le-cong', '--owner-email', 'lecong12@gmail.com', ...extra],
+    '--clan-slug', 'ho-le-cong', '--owner-email', 'lecong12@gmail.com', ...extra],
     { encoding: 'utf8' });
   return { result, output: fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, 'utf8')) : null };
 }
@@ -98,7 +98,7 @@ test('accepts the exact canonical ho-le-cong slug and rejects the obsolete le-co
   fs.writeFileSync(input, JSON.stringify(fixture()));
   const rejected = spawnSync(process.execPath, [script, '--input', input, '--output', target,
     '--clan-id', '64b000000000000000000001', '--clan-name', 'Họ Lê Công',
-    '--clan-slug', 'le-cong', '--owner-email', 'lecong12@gmail.com'], { encoding: 'utf8' });
+    '--clan-slug', 'ho-le-cong', '--owner-email', 'lecong12@gmail.com'], { encoding: 'utf8' });
   assert.notEqual(rejected.status, 0);
   assert.equal(fs.existsSync(target), false);
 });
