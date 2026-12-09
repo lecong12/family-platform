@@ -78,6 +78,8 @@ Tạo tệp `.env` ở thư mục gốc:
 NODE_ENV=development
 PORT=3000
 MONGO_URI=
+MONGO_SERVER_SELECTION_TIMEOUT_MS=10000
+MONGO_MAX_POOL_SIZE=10
 JWT_SECRET=
 
 CLOUDINARY_CLOUD_NAME=
@@ -91,6 +93,15 @@ GOOGLE_PRIVATE_KEY=
 OPENAI_API_KEY=
 OPENAI_MODEL=
 ```
+
+**Cấu hình MongoDB riêng cho family-platform:**
+
+- `MONGO_URI` phải trỏ đến database có tên chính xác `family_platform_db`.
+- Dùng database user riêng `family_platform_user`; không dùng tài khoản hoặc URI của `family-app`.
+- Nếu mật khẩu có ký tự đặc biệt trong URI (ví dụ `@`, `#`, `/`, `:`), cần URL-encode các ký tự đó.
+- Ứng dụng từ chối URI không trỏ đến `family_platform_db`.
+- `MONGO_SERVER_SELECTION_TIMEOUT_MS` là thời gian chờ máy chủ MongoDB, mặc định 10000 ms.
+- `MONGO_MAX_POOL_SIZE` là số kết nối tối đa trong pool, mặc định 10.
 
 Chỉ cấu hình tích hợp đang sử dụng. Không commit `.env` hoặc secret.
 
