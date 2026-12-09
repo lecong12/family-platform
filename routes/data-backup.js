@@ -115,7 +115,14 @@ async function buildBackup(req) {
     const collections = {};
     const counts = {};
     for (const name of collectionNames) {
-        const rows = await mongoose.connection.db.collection(name).find({ clanId }).toArray();
+        const collection = mongoose.connection.db.collection(name);
+        const unassignedCount = await collection.countDocuments({ $or: [{ clanId: { $exists: false } }, { clanId: null }] });
+        if (unassignedCount > 0) {
+            const error = new Error('Collection ' + name + ' còn ' + unassignedCount + ' bản ghi chưa gắn dòng họ. Không tạo bản sao lưu thiếu dữ liệu; cần phân loại/gắn clanId trước.');
+            error.status = 409;
+            throw error;
+        }
+        const rows = await collection.find({ clanId }).toArray();
         collections[name] = rows.map(encode);
         counts[name] = rows.length;
     }
@@ -193,7 +200,7 @@ router.post('/create', async (req, res) => {
         return res.send(body);
     } catch (error) {
         console.error('Clan backup failed:', error);
-        return res.status(500).json({ success: false, message: 'Không thể tạo bản sao lưu cho dòng họ này.' });
+        return res.status(error.status || 500).json({ success: false, message: error.status === 409 ? error.message : 'Không thể tạo bản sao lưu cho dòng họ này.' });
     }
 });
 
@@ -267,4 +274,5 @@ router.post('/restore', async (req, res) => {
     }
 });
 
+router._test = { validateBackup, checksum, encode, decode, collectionNames, restoreNames };
 module.exports = router;

@@ -1,79 +1,64 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
-const crypto = require('node:crypto');
+const backupRouter = require('../routes/data-backup');
+const { validateBackup, checksum, collectionNames } = backupRouter._test;
 
-const checksum = payload => {
-    const copy = { ...payload };
-    delete copy.checksum;
-    return crypto.createHash('sha256').update(JSON.stringify(copy)).digest('hex');
-};
+const clanA = new mongoose.Types.ObjectId();
+const clanB = new mongoose.Types.ObjectId();
 
-const makeBackup = (clanId, names = ['archives', 'members']) => {
+function makeBackup(clanId) {
     const backup = {
         format: 'family-platform-clan-backup',
         version: 2,
-        clanId,
-        collections: Object.fromEntries(names.map(name => [name, [{ _id: 'row-' + name, clanId }]]))
+        clanId: String(clanId),
+        collections: Object.fromEntries(collectionNames.map(name => [
+            name,
+            [{ _id: new mongoose.Types.ObjectId(), clanId }]
+        ]))
     };
     backup.checksum = checksum(backup);
     return backup;
-};
+}
 
-const validate = (backup, activeClanId, names = ['archives', 'members']) => {
-    if (!backup || backup.format !== 'family-platform-clan-backup' || backup.version !== 2) {
-        return { ok: false, status: 400 };
-    }
-    if (!mongoose.isValidObjectId(backup.clanId) || String(backup.clanId) !== String(activeClanId)) {
-        return { ok: false, status: 403 };
-    }
-    if (!backup.collections || typeof backup.collections !== 'object' || Array.isArray(backup.collections)) {
-        return { ok: false, status: 400 };
-    }
-    if (checksum(backup) !== backup.checksum) return { ok: false, status: 400 };
-    if (JSON.stringify(Object.keys(backup.collections).sort()) !== JSON.stringify([...names].sort())) {
-        return { ok: false, status: 400 };
-    }
-    for (const name of names) {
-        if (!Array.isArray(backup.collections[name]) ||
-            backup.collections[name].some(row => !row || String(row.clanId || '') !== String(activeClanId))) {
-            return { ok: false, status: 400 };
-        }
-    }
-    return { ok: true };
-};
-
-const clanA = new mongoose.Types.ObjectId().toString();
-const clanB = new mongoose.Types.ObjectId().toString();
-
-test('accepts only a valid backup for the active clan', () => {
-    assert.deepEqual(validate(makeBackup(clanA), clanA), { ok: true });
+test('accepts a complete backup whose every record belongs to the active clan', () => {
+    const backup = makeBackup(clanA);
+    assert.equal(validateBackup(backup, clanA).ok, true);
 });
 
-test('rejects backup belonging to another clan', () => {
-    assert.equal(validate(makeBackup(clanA), clanB).status, 403);
+test('rejects a backup created for a different clan', () => {
+    assert.equal(validateBackup(makeBackup(clanA), clanB).status, 403);
 });
 
-test('rejects legacy whole-platform backup format', () => {
-    assert.equal(validate({ format: 'family-app-backup', version: 1 }, clanA).status, 400);
+test('rejects legacy whole-platform backups', () => {
+    assert.equal(validateBackup({ format: 'family-app-backup', version: 1 }, clanA).status, 400);
 });
 
 test('rejects checksum tampering', () => {
     const backup = makeBackup(clanA);
-    backup.collections.members[0].full_name = 'Tampered';
-    assert.equal(validate(backup, clanA).status, 400);
+    backup.collections[collectionNames[0]][0].tampered = true;
+    assert.equal(validateBackup(backup, clanA).status, 400);
 });
 
-test('rejects records missing tenant ownership or forged cross-clan records', () => {
+test('rejects a record without clanId or with another clanId even if checksum is recomputed', () => {
     const backup = makeBackup(clanA);
-    backup.collections.members.push({ _id: 'foreign-row', clanId: clanB });
+    backup.collections[collectionNames[0]].push({ _id: new mongoose.Types.ObjectId() });
     backup.checksum = checksum(backup);
-    assert.equal(validate(backup, clanA).status, 400);
+    assert.equal(validateBackup(backup, clanA).status, 400);
+
+    const forged = makeBackup(clanA);
+    forged.collections[collectionNames[0]][0].clanId = clanB;
+    forged.checksum = checksum(forged);
+    assert.equal(validateBackup(forged, clanA).status, 400);
 });
 
-test('rejects unexpected collections to prevent arbitrary collection restore', () => {
+test('rejects added or omitted collection names', () => {
     const backup = makeBackup(clanA);
     backup.collections.users = [];
     backup.checksum = checksum(backup);
-    assert.equal(validate(backup, clanA).status, 400);
+    assert.equal(validateBackup(backup, clanA).status, 400);
+});
+
+test('preserves the audit collection during restore', () => {
+    assert.equal(backupRouter._test.restoreNames.includes('member_audits'), false);
 });
