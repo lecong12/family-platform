@@ -11,7 +11,7 @@ async function main(){
  const map=JSON.parse(fs.readFileSync(path.resolve(opt.mapping),'utf8'));await mongoose.connect(process.env.MONGO_URI);const db=mongoose.connection.db;const plans=[];let failed=false;
  for(const name of collections){
   const docs=await db.collection(name).find({}, {projection:{_id:1,clanId:1,id:1,short_id:1}}).toArray();const assigned=[],missing=[],invalid=[];
-  for(const doc of docs){if(doc.clanId&&mongoose.isValidObjectId(doc.clanId)){assigned.push({id:doc._id,clanId:String(doc.clanId),existing:true});continue;}
+  for(const doc of docs){if(doc.clanId && doc.clanId._bsontype === 'ObjectId'){assigned.push({id:doc._id,clanId:String(doc.clanId),existing:true});continue;}
    if(doc.clanId!=null){invalid.push(String(doc._id));continue;}const target=map[name]?.[String(doc._id)];
    if(!target){missing.push(String(doc._id));continue;}if(!mongoose.isValidObjectId(target)){invalid.push(String(doc._id));continue;}
    assigned.push({id:doc._id,clanId:String(target),existing:false});}

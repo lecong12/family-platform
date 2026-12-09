@@ -15,7 +15,7 @@ const memberStorage = new CloudinaryStorage({
     cloudinary: cloudinary,
     params: async req => {
         return {
-            folder: 'family-app/members',
+            folder: req.clan?._id ? `family-platform/${String(req.clan._id)}/members` : 'family-app/members',
             public_id: createMemberImagePublicId({
                 fullName: req.body?.full_name || req.memberToEdit?.full_name,
                 generation: req.body?.generation || req.memberToEdit?.generation,
@@ -31,12 +31,12 @@ const memberStorage = new CloudinaryStorage({
 // Cấu hình storage cho ảnh bài viết
 const postStorage = new CloudinaryStorage({
     cloudinary: cloudinary,
-    params: {
-        folder: 'family-app/posts', // Thư mục lưu ảnh bài viết
+    params: async req => ({
+        folder: req.clan?._id ? `family-platform/${String(req.clan._id)}/posts` : 'family-app/posts', // Thư mục lưu ảnh bài viết
         allowed_formats: ['jpeg', 'jpg', 'png'],
         resource_type: 'image',
         transformation: [{ width: 1024, height: 1024, crop: 'limit' }]
-    },
+    }),
 });
 
 module.exports = {

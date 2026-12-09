@@ -41,10 +41,14 @@ function extractMemberImagePublicId(imageUrl, cloudName) {
     );
     if (uploadIndex === -1) return null;
 
-    const folderIndex = segments.findIndex((segment, index) =>
+    const legacyFolderIndex = segments.findIndex((segment, index) =>
         index > uploadIndex && segment === 'family-app' && segments[index + 1] === 'members'
     );
-    if (folderIndex === -1 || folderIndex + 2 >= segments.length) return null;
+    const tenantFolderIndex = segments.findIndex((segment, index) =>
+        index > uploadIndex && segment === 'family-platform' && segments[index + 2] === 'members'
+    );
+    const folderIndex = legacyFolderIndex !== -1 ? legacyFolderIndex : tenantFolderIndex;
+    if (folderIndex === -1 || folderIndex + (folderIndex === tenantFolderIndex ? 3 : 2) >= segments.length) return null;
 
     const publicIdSegments = segments.slice(folderIndex);
     const lastSegment = publicIdSegments[publicIdSegments.length - 1];

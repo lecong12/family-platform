@@ -75,7 +75,7 @@ async function checkMetadataAccess(user, metadata) {
     return null;
 }
 
-function uploadToCloudinary(file, fileType) {
+function uploadToCloudinary(file, fileType, clanId) {
     if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
         const error = new Error('Máy chủ chưa cấu hình Cloudinary để lưu tư liệu.');
         error.status = 503;
@@ -85,7 +85,7 @@ function uploadToCloudinary(file, fileType) {
     const publicId = crypto.randomUUID();
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream({
-            folder: `family-platform/${req.clan.slug}/archive`,
+            folder: clanId ? `family-platform/${String(clanId)}/archive` : 'family-app/archive',
             public_id: publicId,
             resource_type: resourceType,
             overwrite: false,
@@ -145,7 +145,7 @@ router.post('/', tenantAuth, requireArchiveEdit, upload.single('file'), async (r
         const accessError = await checkMetadataAccess(req.user, metadata);
         if (accessError) return res.status(accessError.status).json({ success: false, message: accessError.message });
 
-        uploadedFile = await uploadToCloudinary(req.file, fileValidation.mimeType);
+        uploadedFile = await uploadToCloudinary(req.file, fileValidation.mimeType, req.clan?._id);
         const item = await ArchiveItem.create({
             ...metadata,
             short_id: await createUniqueArchiveId(),
@@ -208,7 +208,7 @@ router.put('/:id', tenantAuth, requireArchiveEdit, upload.single('file'), async 
         const accessError = await checkMetadataAccess(req.user, metadata);
         if (accessError) return res.status(accessError.status).json({ success: false, message: accessError.message });
 
-        if (req.file) uploadedFile = await uploadToCloudinary(req.file, req.archiveFileValidation.mimeType);
+        if (req.file) uploadedFile = await uploadToCloudinary(req.file, req.archiveFileValidation.mimeType, req.clan?._id);
         const previousFile = {
             cloudinary_public_id: item.cloudinary_public_id,
             cloudinary_resource_type: item.cloudinary_resource_type

@@ -97,6 +97,34 @@ function tenantPlugin(schema) {
             next();
         } catch (error) { next(error); }
     });
+    schema.pre('bulkWrite', function tenantBulkWriteScope(next, operations) {
+        const clanId = currentClanId();
+        if (!clanId) return next(Object.assign(new Error('Bulk write bị từ chối vì thiếu tenant context.'), { status: 403, code: 'TENANT_CONTEXT_REQUIRED' }));
+        try {
+            for (const operation of operations) {
+                const [kind, spec] = Object.entries(operation)[0] || [];
+                if (!kind || !spec) continue;
+                if (kind === 'insertOne') {
+                    if (spec.document.clanId && String(spec.document.clanId) !== String(clanId)) throw Object.assign(new Error('Ghi chéo dòng họ bị từ chối.'), { status: 403, code: 'CROSS_CLAN_WRITE_BLOCKED' });
+                    spec.document.clanId = clanId;
+                } else {
+                    spec.filter = { ...(spec.filter || {}), clanId };
+                    if (kind === 'replaceOne') {
+                        if (spec.replacement.clanId && String(spec.replacement.clanId) !== String(clanId)) throw Object.assign(new Error('Thay thế chéo dòng họ bị từ chối.'), { status: 403, code: 'CROSS_CLAN_WRITE_BLOCKED' });
+                        spec.replacement.clanId = clanId;
+                    } else if (spec.update) {
+                        assertNoClanOverride(spec.update, clanId);
+                        spec.update.$setOnInsert = { ...(spec.update.$setOnInsert || {}), clanId };
+                    }
+                }
+            }
+            next();
+        } catch (error) { next(error); }
+    });
+    schema.pre('estimatedDocumentCount', function tenantEstimatedCountBlocked() {
+        const error = new Error('estimatedDocumentCount không được dùng trong phạm vi dòng họ.');
+        error.status = 403; error.code = 'TENANT_UNSCOPED_COUNT_BLOCKED'; throw error;
+    });
     schema.pre('aggregate', function tenantAggregateScope() {
         const clanId = currentClanId();
         if (!clanId) {
