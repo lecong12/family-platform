@@ -42,17 +42,13 @@
 | Giao diện | Tabler |
 | Đồ họa | D3 và các bộ hiển thị phả đồ |
 | PDF | `@react-pdf/renderer`, esbuild |
-| Tệp tin | Multer, Cloudinary |
-| Tích hợp | Google APIs, OpenAI API |
-| Kiểm thử | Node.js test runner |
-
-## Cài đặt
+| Tệp ti
 ew
 ### Yêu cầu
 
 - Node.js 18 trở lên
 - npm
-- MongoDB local hoặc MongoDB Atlas
+- MongoDB local c MongoDB Atlas
 - Git
 
 ### Chạy local
