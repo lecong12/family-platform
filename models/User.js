@@ -6,6 +6,8 @@ const userSchema = new mongoose.Schema({
     googleSubject: { type: String, sparse: true, unique: true, index: true },
     displayName: { type: String, trim: true, maxlength: 160, default: '' },
     avatarUrl: { type: String, trim: true, default: '' },
+    googleLoginCodeHash: { type: String, select: false },
+    googleLoginCodeExpiresAt: { type: Date, select: false },
     authProvider: { type: String, enum: ['password', 'google'], default: 'password', index: true },
     platformRole: { type: String, enum: ['user', 'super_admin'], default: 'user', index: true },
     password: { type: String, required: true },
