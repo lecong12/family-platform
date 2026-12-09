@@ -44,8 +44,8 @@
 | PDF | 
 - Git
 
-### Chạy local
-
+### Chạy local.
+86586
 ```bash
 git clone https://github.com/lecong12/family-app.git
 cd family-app
