@@ -232,10 +232,10 @@
 
     async function loadAdministrativeDivisions() {
         if (adminDivisionsPromise) return adminDivisionsPromise;
-        adminDivisionsPromise = fetch('https://api.openadmindata.org/api/v1/countries/vn.json')
+        adminDivisionsPromise = fetch('/api/administrative-divisions', { headers: { Authorization: 'Bearer ' + token() } })
             .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then(p => { adminDivisions.provinces=p?.data?.province||[]; adminDivisions.wards=p?.data?.ward||[]; if(!adminDivisions.provinces.length||!adminDivisions.wards.length)throw new Error('Danh mục tỉnh/xã không hợp lệ'); return adminDivisions; })
-            .catch(e => { adminDivisionsPromise=null; throw e; });
+            .catch(e => { adminDivisionsPromise=null; throw new Error(e.message || 'Không thể kết nối máy chủ để tải danh mục tỉnh/xã.'); });
         return adminDivisionsPromise;
     }
     function fillProvinceSelect(el,selected) {
