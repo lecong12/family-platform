@@ -12,23 +12,26 @@ h1{font-size:21px;margin:0 0 10px}p{color:#aab8cc;line-height:1.6}.error{color:#
 </style></head>
 <body><main><div class="spinner" id="spinner"></div><h1 id="title">Đang hoàn tất đăng nhập Google…</h1><p id="message">Đang thiết lập phiên đăng nhập an toàn.</p></main>
 <script>
-(function(){
+(async function(){
  const params=new URLSearchParams(location.search);
  const title=document.getElementById('title'),message=document.getElementById('message'),spinner=document.getElementById('spinner');
  const fail=(text)=>{spinner.hidden=true;title.textContent='Chưa thể đăng nhập';message.className='error';message.textContent=text;};
- const token=params.get('token');
- if(!token){fail('Thiếu thông tin phiên đăng nhập. Vui lòng thử lại.');return;}
- try {
-  const next=params.get('next')||'/workspaces.html';
-  if(!next.startsWith('/')||next.startsWith('//')||next.includes('\\')) throw new Error('Đường dẫn chuyển tiếp không hợp lệ.');
-  localStorage.setItem('token',token);
-  localStorage.setItem('userRole',params.get('role')||'viewer');
-  localStorage.setItem('inputBranch',params.get('inputBranch')||'');
-  localStorage.setItem('userName',params.get('username')||'');
-  localStorage.setItem('userEmail',params.get('email')||'');
-  localStorage.setItem('platformRole',params.get('platformRole')||'user');
+ const code=params.get('code');
+ const next=params.get('next')||'/workspaces.html';
+ if(!code){fail('Thiếu mã đăng nhập một lần. Vui lòng thử lại.');return;}
+ if(!next.startsWith('/')||next.startsWith('//')||next.includes('\\')){fail('Đường dẫn chuyển tiếp không hợp lệ.');return;}
+ try{
+  const response=await fetch('/api/auth/google/exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.success)throw new Error(data.message||'Không thể hoàn tất đăng nhập Google.');
+  localStorage.setItem('token',data.token);
+  localStorage.setItem('userRole',data.role||'viewer');
+  localStorage.setItem('inputBranch',data.inputBranch||'');
+  localStorage.setItem('userName',data.username||'');
+  localStorage.setItem('userEmail',data.email||'');
+  localStorage.setItem('platformRole',data.platformRole||'user');
   localStorage.removeItem('activeClanId');
-  location.replace(next);
- } catch(error) { fail(error.message||'Không thể lưu phiên đăng nhập.'); }
+  location.replace(data.landingPath||next);
+ }catch(error){fail(error.message||'Không thể hoàn tất đăng nhập Google.');}
 })();
 </script></body></html>
