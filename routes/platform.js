@@ -113,6 +113,19 @@ router.post('/me/select-clan', async (req, res) => {
     }
 });
 
+router.get('/clans/:clanId/memberships', isClanManager, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const memberships = await ClanMembership.find({ clanId: req.params.clanId })
+            .populate('userId', 'username email displayName platformRole authProvider')
+            .sort({ createdAt: -1 }).lean();
+        return res.json({ success: true, memberships });
+    } catch (error) {
+        console.error('List clan memberships failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể tải thành viên dòng họ.' });
+    }
+});
+
 router.get('/clans', isSuperAdmin, async (req, res) => {
     try {
         const clans = await Clan.find({}).sort({ createdAt: -1 }).lean();
