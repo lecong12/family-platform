@@ -14,7 +14,7 @@
 - Lưu trữ hình ảnh, văn bản, PDF và video.
 - Gắn thông tin mô tả cho từng tư liệu.
 
-### Nhập, xuất và đồng bộ...
+### Nhập, xuất và đồng bộ.ou
 
 - Nhập và xuất dữ liệu CSV, Excel và GEDCOM.
 - Đồng bộ dữ liệu với Google Sheets.
