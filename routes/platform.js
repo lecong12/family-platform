@@ -41,12 +41,20 @@ router.get('/me/clans', async (req, res) => {
             const clans = await Clan.find({}).sort({ createdAt: -1 }).lean();
             return res.json({ success: true, isSuperAdmin: true, clans });
         }
+
+        const user = await User.findById(req.user.id).lean();
         const memberships = await ClanMembership.find({ userId: req.user.id, status: 'active' })
             .populate({ path: 'clanId', match: { status: 'active' } }).lean();
+        const activeClans = memberships.filter(item => item.clanId);
+
+        // Legacy accounts are not silently assigned to every new tenant.
+        // They retain the old account login, but tenant entry is determined
+        // from an explicit membership record.
         return res.json({
             success: true,
             isSuperAdmin: false,
-            clans: memberships.filter(item => item.clanId).map(item => ({
+            legacyAccess: Boolean(user?.accessApproved),
+            clans: activeClans.map(item => ({
                 ...item.clanId,
                 membershipRole: item.role,
                 inputBranch: item.inputBranch || null
