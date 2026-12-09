@@ -40,7 +40,8 @@ async function main(){
  const members=db.collection('members');await members.createIndex({clanId:1,id:1},{unique:true,partialFilterExpression:{clanId:{$type:'objectId'}},name:'clanId_1_id_1'});if((await members.indexes()).some(x=>x.name==='id_1'))await members.dropIndex('id_1');
  const archives=db.collection('archive_items');await archives.createIndex({clanId:1,short_id:1},{unique:true,partialFilterExpression:{clanId:{$type:'objectId'}},name:'clanId_1_short_id_1'});if((await archives.indexes()).some(x=>x.name==='short_id_1'))await archives.dropIndex('short_id_1');
  await db.collection('clan_book_contents').createIndex({clanId:1},{unique:true,partialFilterExpression:{clanId:{$type:'objectId'}},name:'clanId_1'});
- await db.collection('member_sequences').createIndex({clanId:1,key:1},{unique:true,partialFilterExpression:{clanId:{$type:'objectId'}},name:'clanId_1_key_1'});\n const oldSequenceIndexes=await db.collection('member_sequences').indexes();if(oldSequenceIndexes.some(x=>x.name==='clanId_1__id_1'))await db.collection('member_sequences').dropIndex('clanId_1__id_1');
+ await db.collection('member_sequences').createIndex({clanId:1,key:1},{unique:true,partialFilterExpression:{clanId:{$type:'objectId'}},name:'clanId_1_key_1'});
+ const oldSequenceIndexes=await db.collection('member_sequences').indexes();if(oldSequenceIndexes.some(x=>x.name==='clanId_1__id_1'))await db.collection('member_sequences').dropIndex('clanId_1__id_1');
  await db.collection('activities').createIndex({clanId:1,created_at:-1},{name:'clanId_1_created_at_-1'});
  await db.collection('contributionrequests').createIndex({clanId:1,status:1,created_at:-1},{name:'clanId_1_status_1_created_at_-1'});
  await db.collection('mapfeatures').createIndex({clanId:1,layer:1,province:1},{name:'clanId_1_layer_1_province_1'});
