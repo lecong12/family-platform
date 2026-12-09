@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const archiveItemSchema = new mongoose.Schema({
     clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
@@ -26,5 +27,6 @@ const archiveItemSchema = new mongoose.Schema({
 }, { collection: 'archive_items', timestamps: false });
 
 archiveItemSchema.index({ clanId: 1, short_id: 1 }, { unique: true, partialFilterExpression: { clanId: { $type: 'objectId' } } });
+archiveItemSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.ArchiveItem
     || mongoose.model('ArchiveItem', archiveItemSchema);

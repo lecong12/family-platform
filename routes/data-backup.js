@@ -2,7 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const auth = require('../middleware/auth');
-const { requireClanContext, requireClanRole } = require('../middleware/clan-context');
+const { requireClanRole } = require('../middleware/clan-context');
 
 const router = express.Router();
 const tenantModels = [
@@ -160,7 +160,7 @@ async function buildBackup(req) {
     return payload;
 }
 
-router.use(auth, requireClanContext, requireClanRole('clan_owner'));
+router.use(auth.tenantAuth, requireClanRole('clan_owner'));
 router.use((req, res, next) => {
     if (!tenantDataAccessReady || modelsMissingClanId.length) {
         return res.status(503).json({

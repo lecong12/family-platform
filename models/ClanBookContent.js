@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const clanBookContentSchema = new mongoose.Schema({
     clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
-    _id: { type: String, default: 'main' },
     preface: { type: String, default: '', maxlength: 6000 },
     history: { type: String, default: '', maxlength: 12000 },
     ngoai_pha: { type: String, default: '', maxlength: 12000 },
@@ -19,5 +19,6 @@ const clanBookContentSchema = new mongoose.Schema({
 }, { collection: 'clan_book_contents', timestamps: false });
 
 clanBookContentSchema.index({ clanId: 1 }, { unique: true, partialFilterExpression: { clanId: { $type: 'objectId' } } });
+clanBookContentSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.ClanBookContent
     || mongoose.model('ClanBookContent', clanBookContentSchema);

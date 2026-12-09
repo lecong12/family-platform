@@ -11,6 +11,7 @@ const Activity = mongoose.models.Activity || mongoose.model('Activity', new mong
     created_at: { type: Date, default: Date.now }
 }));
 const auth = require('../middleware/auth');
+const tenantAuth = auth.tenantAuth;
 
 const adminOnly = (req, res, next) => {
     if (req.user && (req.user.role === 'admin' || req.user.role === 'owner')) return next();
@@ -24,7 +25,7 @@ const validRelationId = value => {
     return text && text !== '0' && !['null', 'undefined'].includes(text.toLowerCase()) ? text : '';
 };
 
-router.get('/', auth, adminOnly, async (req, res) => {
+router.get('/', tenantAuth, adminOnly, async (req, res) => {
     try {
         const pageSize = Math.min(100, Math.max(10, Number.parseInt(req.query.limit, 10) || 30));
         const filter = {};
@@ -87,7 +88,7 @@ router.get('/', auth, adminOnly, async (req, res) => {
     }
 });
 
-router.get('/:id', auth, adminOnly, async (req, res) => {
+router.get('/:id', tenantAuth, adminOnly, async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(400).json({ success: false, message: 'Mã nhật ký không hợp lệ.' });
     }
@@ -101,7 +102,7 @@ router.get('/:id', auth, adminOnly, async (req, res) => {
     }
 });
 
-router.post('/:id/restore', auth, adminOnly, async (req, res) => {
+router.post('/:id/restore', tenantAuth, adminOnly, async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(400).json({ success: false, message: 'Mã nhật ký không hợp lệ.' });
     }

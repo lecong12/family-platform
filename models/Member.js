@@ -1,5 +1,6 @@
 // c:\Users\129\family-app\models\Member.js
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const memberSchema = new mongoose.Schema({
     clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
@@ -36,4 +37,5 @@ const memberSchema = new mongoose.Schema({
 });
 
 memberSchema.index({ clanId: 1, id: 1 }, { unique: true, partialFilterExpression: { clanId: { $type: 'objectId' } } });
+memberSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.Member || mongoose.model('Member', memberSchema);
