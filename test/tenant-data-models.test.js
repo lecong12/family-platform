@@ -69,8 +69,8 @@ test('tenant workspace browser scripts parse cleanly',()=>{
  assert.doesNotThrow(()=>new vm.Script(main,{filename:'public/js/main.js'}));
  for(const file of ['../public/platform.html','../public/workspaces.html','../public/login.html','../public/auth/callback.html','../public/pending-access.html','../public/legacy-access.html','../public/link-google-account.html']){
   const html=fs.readFileSync(path.join(__dirname,file),'utf8');
-  const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match=>match[1]).filter(value=>value.trim());
-  const script=scripts.join('\\n');
+  const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match=>match[1]).filter(value=>value.trim());
+  const script=scripts.join('\n');
   assert.ok(script,file+' inline script missing');
   assert.doesNotThrow(()=>new vm.Script(script,{filename:file}));
  }

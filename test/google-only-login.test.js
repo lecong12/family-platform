@@ -10,7 +10,7 @@ const linkPage = fs.readFileSync(path.join(root, 'public/link-google-account.htm
 
 test('login page offers Google sign-in only', () => {
     assert.match(loginPage, /id="google-login"/);
-    assert.match(loginPage, /Đăng nhập an toàn bằng tài khoản Google/);
+    assert.match(loginPage, /Tài khoản Google đã xác minh/);
     assert.doesNotMatch(loginPage, /id="login-form"|id="username"|id="password"|handleLogin\(/);
 });
 
@@ -22,6 +22,6 @@ test('legacy password login endpoint is retired with a migration response', () =
 
 test('legacy account linking remains available to preserve existing account IDs and memberships', () => {
     assert.match(authRoutes, /router\.post\('\/google\/link-identity'/);
-    assert.match(loginPage, /liên kết tài khoản với Google/);
+    assert.match(loginPage, /đăng nhập Google bằng email đã sử dụng để liên kết tài khoản/);
     assert.match(linkPage, /link-identity/);
 });

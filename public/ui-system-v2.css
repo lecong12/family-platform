@@ -1,0 +1,37 @@
+/* UI system v2 — progressive visual layer; presentation-only overrides. */
+:root{--ui-radius-sm:10px;--ui-radius-md:14px;--ui-radius-lg:20px;--ui-shadow-card:0 8px 28px rgba(15,23,42,.07);--ui-shadow-float:0 18px 48px rgba(2,8,23,.18);--ui-motion:160ms ease}
+body.dashboard-page{background:var(--app-bg);color:var(--app-text);-webkit-font-smoothing:antialiased}
+.app-sidebar{border-right:1px solid var(--app-sidebar-border)}.app-brand{flex-shrink:0}
+.app-sidebar-nav{scrollbar-width:thin;scrollbar-color:var(--app-sidebar-border) transparent}
+.app-sidebar-nav .tab-btn{letter-spacing:-.01em}
+.app-sidebar-nav .tab-btn:focus-visible,.app-topbar button:focus-visible,.mobile-bottom-nav-item:focus-visible{outline:3px solid var(--app-accent);outline-offset:2px}
+.app-topbar,.app-topbar .header-container{min-height:66px}.app-topbar .header-info h1{letter-spacing:-.035em}
+.main-content{padding-top:clamp(18px,2.2vw,30px);padding-bottom:max(44px,env(safe-area-inset-bottom))}
+.main-content>.tab-content.active{animation:ui-page-enter 180ms ease both}
+@keyframes ui-page-enter{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.stats-grid{gap:16px}
+.stats-grid .stat-card,.dashboard-stat-grid .stat-card,#members-tab .member-card,.settings-card,.archive-card{border:1px solid var(--app-border);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-card)}
+.stats-grid .stat-card:hover,#members-tab .member-card:hover,.settings-card:hover,.archive-card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(2,8,23,.12)}
+#members-tab,#dashboard-tab,#tree-tab,#genealogy-tab,#branches-tab,#member-data-table-tab,#family-map-tab,#family-calendar-tab,#posts-tab,#archive-tab,#contributions-tab,#family-print-tab,#book-tab,#data-management-tab,#settings-tab{color:var(--app-text)}
+#members-tab{background:transparent;box-shadow:none}
+.members-header,.member-data-table-header,.tree-controls{gap:12px;align-items:center}
+.members-header .search-bar,.member-data-table-search{min-width:min(100%,280px)}
+.app-main :is(.tree-section,.relations-page,.settings-card,.archive-card,.member-data-table-section),.app-main .modal-content,.modal-content{border-radius:var(--ui-radius-md)}
+.app-main .modal-content,.modal-content{box-shadow:var(--ui-shadow-float)}
+.app-main button,.modal-content button{transition:background-color var(--ui-motion),border-color var(--ui-motion),box-shadow var(--ui-motion),transform var(--ui-motion)}
+.app-main button:active,.modal-content button:active{transform:translateY(1px)}
+#mobileBottomNav{padding-bottom:max(7px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--app-surface) 94%,transparent);border-top:1px solid var(--app-border);backdrop-filter:blur(18px)}
+.mobile-bottom-nav-item{min-height:54px}
+#clan-workspace-switcher{bottom:max(14px,env(safe-area-inset-bottom))}
+@media(max-width:960px){.app-main{margin-left:0}.main-content{padding-right:clamp(12px,3vw,22px);padding-left:clamp(12px,3vw,22px);padding-bottom:calc(84px + env(safe-area-inset-bottom))}.app-topbar .header-container{padding-inline:14px;gap:10px}.app-topbar .header-right{gap:8px}}
+@media(max-width:560px){.app-topbar .header-container{min-height:58px}.app-topbar .header-info h1{max-width:42vw;font-size:15px}.app-topbar .header-info .user-role{font-size:11px}.app-topbar .user-name{display:none}.app-topbar .btn-logout{min-width:38px;justify-content:center;padding-inline:10px}.app-topbar .btn-logout span{display:none}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stats-grid .stat-card{min-width:0;padding:14px}.stats-grid .stat-number{font-size:26px}.members-header{display:flex;flex-wrap:wrap}.members-header .search-bar{flex:1 1 100%;width:100%}.members-header>button{flex:1 1 auto}#clan-workspace-switcher{right:10px;bottom:calc(70px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Super-admin and workspace screens share a restrained dark surface language. */
+body:has(>header){background:radial-gradient(ellipse at top,#1d314a 0,#0b1220 62%);color:#e8eef7}
+body:has(>header)>header{background:rgba(15,27,44,.88);backdrop-filter:blur(16px)}
+body:has(>header) main{width:min(1180px,100%)}
+body:has(>header) .card{border:1px solid #30415b;border-radius:18px;background:rgba(23,35,56,.94);box-shadow:0 14px 36px rgba(0,0,0,.16)}
+body:has(>header) input,body:has(>header) textarea,body:has(>header) select{border-radius:10px}
+body:has(>header) button{border-radius:10px;transition:filter 150ms ease,transform 150ms ease}
+body:has(>header) button:hover{filter:brightness(1.08)}
+@media(max-width:600px){body:has(>header)>header{padding:16px 18px;gap:12px;flex-wrap:wrap}body:has(>header) main{margin-top:22px}}
