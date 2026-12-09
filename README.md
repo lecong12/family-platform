@@ -6,8 +6,8 @@
 - Quản lý quan hệ cha, mẹ, vợ/chồng và con.
 - Hiển thị cây gia phả theo thế hệ.
 - Tra cứu thành viên và quan hệ gia đình.
-- Quản lý nội dung sổ gia phả điện tử.
-### Tin tức và tư liệu 
+- Quản lý nội dung sổ gia phả đ
+### Tin tức và tư liệ
 =======
 ### Tin tức và tư liệu 
 - Đăng tin tức và quản lý sự kiện dòng họ.
