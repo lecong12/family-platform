@@ -120,3 +120,64 @@ body.platform-page .actions { gap: 10px; }
   body.platform-page > header > div:last-child { display: flex; align-items: center; gap: 8px; }
   body.platform-page > main { margin-block: 20px; }
 }
+
+
+/* UI refresh v3 — clear visual redesign for the main genealogy workspace. */
+:root{
+ --app-accent:#35b779;--app-accent-strong:#23945f;--ui-panel:#111d2b;
+ --ui-panel-raised:#172638;--ui-line:rgba(148,163,184,.16);
+ --ui-glow:0 18px 46px rgba(0,0,0,.22);
+}
+body.dashboard-page{background:radial-gradient(ellipse at 50% -18%,rgba(41,112,83,.18),transparent 42%),#0a1420!important;color:#e7f0f5}
+.app-shell{background:transparent}
+.app-sidebar{width:252px;background:linear-gradient(180deg,#101e2c 0%,#0c1723 100%);border-right:1px solid rgba(148,163,184,.13);box-shadow:12px 0 38px rgba(0,0,0,.12)}
+.app-brand{min-height:82px;padding:18px 20px;border-bottom:1px solid var(--ui-line)}
+.app-brand-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#1f9b68,#146447);color:#fff;box-shadow:0 8px 20px rgba(25,155,101,.25)}
+.app-brand-copy strong{font-size:15px;letter-spacing:-.025em;color:#f2f7f5}
+.app-brand-copy small{color:#8da5a0;font-size:11px}
+.app-sidebar-nav{padding:18px 12px;gap:5px}
+.app-sidebar-nav .tab-btn{min-height:43px;margin:2px 0;padding:0 13px;border:1px solid transparent;border-radius:11px;color:#a8bac5;font-size:13px;font-weight:550;transition:all .18s ease}
+.app-sidebar-nav .tab-btn i{width:21px;font-size:16px;color:#829b9b}
+.app-sidebar-nav .tab-btn:hover{background:rgba(148,163,184,.08);color:#f2f8f5}
+.app-sidebar-nav .tab-btn.active{background:linear-gradient(100deg,rgba(39,174,112,.22),rgba(39,174,112,.07));border-color:rgba(58,190,128,.2);color:#8ce0b5;box-shadow:inset 3px 0 #35b779}
+.app-sidebar-nav .tab-btn.active i{color:#58d194}
+.app-main{min-width:0;background:transparent}
+.app-topbar{position:sticky;top:0;z-index:30;background:rgba(11,22,33,.88)!important;border-bottom:1px solid rgba(148,163,184,.13);backdrop-filter:blur(18px)}
+.app-topbar .header-container{max-width:none;min-height:72px;padding-inline:clamp(18px,3vw,38px)}
+.app-topbar .logo{width:39px;height:39px;border-radius:12px;background:rgba(42,169,111,.14);color:#59d293;display:grid;place-items:center}
+.app-topbar .header-info h1{font-size:16px;font-weight:700;color:#f0f6f4;letter-spacing:-.03em}
+.app-topbar .header-info .user-role{margin-top:3px;color:#8fa6a8;font-size:11px}
+.app-topbar .header-right{gap:11px}
+.app-topbar .user-name{padding:8px 12px;border:1px solid var(--ui-line);border-radius:10px;background:rgba(255,255,255,.035);color:#dce9e5;font-size:12px}
+.app-topbar .theme-toggle-btn,.app-topbar .btn-logout{min-height:38px;border:1px solid var(--ui-line);border-radius:10px;background:#152536;color:#d9e7e2}
+.app-topbar .btn-logout{padding:0 14px;background:#173d31;border-color:rgba(53,183,121,.25);color:#a8edc8}
+.main-content{width:100%;max-width:1720px;margin:0 auto;padding:28px clamp(16px,2.6vw,38px) 54px}
+.main-content>.tab-content.active{animation:ui-page-enter .22s ease both}
+#dashboard-tab>*,#members-tab>*,#tree-tab>*,#genealogy-tab>*,#branches-tab>*,#member-data-table-tab>*,#family-map-tab>*,#family-calendar-tab>*,#posts-tab>*,#archive-tab>*,#contributions-tab>*,#family-print-tab>*,#book-tab>*,#data-management-tab>*,#settings-tab>*{max-width:100%}
+#dashboard-tab h2{font-size:clamp(20px,2vw,27px)!important;font-weight:750;letter-spacing:-.04em;text-transform:none!important;text-align:left!important;margin:4px 0 22px!important;color:#eaf4ef!important}
+.stats-grid{gap:16px!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stats-grid .stat-card,.dashboard-stat-grid .stat-card{position:relative;overflow:hidden;min-height:126px;padding:21px!important;border:1px solid rgba(148,163,184,.14)!important;border-radius:17px!important;background:linear-gradient(145deg,#17293a,#111f2e)!important;box-shadow:0 12px 30px rgba(0,0,0,.13)!important}
+.stats-grid .stat-card:after{content:"";position:absolute;right:-28px;top:-38px;width:112px;height:112px;border-radius:50%;background:rgba(50,183,119,.08)}
+.stats-grid .stat-info h3{color:#9fb4b5;font-size:12px;font-weight:600;letter-spacing:.01em}
+.stats-grid .stat-number{color:#f0f7f3;font-size:32px;font-weight:750;letter-spacing:-.05em}
+#members-tab .members-header{padding:15px;margin-bottom:18px;border:1px solid var(--ui-line);border-radius:16px;background:rgba(17,31,45,.78)}
+#members-tab .search-bar{min-height:43px;border:1px solid rgba(148,163,184,.2);border-radius:11px;background:#0e1b29}
+#members-tab .search-bar input{color:#e8f1ee}
+#members-tab .btn-add,.members-header .btn-add{min-height:42px;border:1px solid rgba(65,196,131,.25);border-radius:11px;background:linear-gradient(135deg,#269b67,#18754f);box-shadow:0 7px 18px rgba(24,137,87,.18);font-weight:650}
+#members-tab .btn-control{min-height:42px;border:1px solid var(--ui-line);border-radius:11px;background:#182a3b;color:#c5d6d2}
+#members-tab .members-grid{gap:16px}
+#members-tab .member-card{overflow:hidden;border:1px solid rgba(148,163,184,.15)!important;border-radius:16px!important;background:linear-gradient(155deg,#17293a,#101e2c)!important;box-shadow:0 10px 28px rgba(0,0,0,.16)!important;transition:transform .18s,border-color .18s,box-shadow .18s}
+#members-tab .member-card:hover{transform:translateY(-3px);border-color:rgba(58,190,128,.42)!important;box-shadow:0 18px 34px rgba(0,0,0,.24)!important}
+.app-main :is(.tree-section,.relations-page,.settings-card,.archive-card,.member-data-table-section){border:1px solid rgba(148,163,184,.14);border-radius:17px;background:linear-gradient(145deg,rgba(20,36,52,.96),rgba(14,27,41,.96));box-shadow:0 14px 36px rgba(0,0,0,.13)}
+.app-main :is(input,select,textarea,.form-control,.form-select){border-color:rgba(148,163,184,.22);border-radius:10px;background:#0d1a28;color:#e5efeb}
+.app-main :is(input,select,textarea,.form-control,.form-select):focus{border-color:#39b77b;box-shadow:0 0 0 3px rgba(57,183,123,.13);outline:none}
+.app-main :is(h2,h3,h4){letter-spacing:-.025em}
+.app-main :is(.btn,.btn-add,.btn-control,.btn-save,.btn-cancel){border-radius:10px}
+.app-footer{border-top:1px solid var(--ui-line);background:rgba(10,20,31,.55);color:#82999d}
+.modal-content{border:1px solid rgba(148,163,184,.2);border-radius:18px;background:#142435;color:#e7f0ed}
+#mobileBottomNav{background:rgba(12,25,37,.96)!important;border-top:1px solid rgba(148,163,184,.17)!important}
+.mobile-bottom-nav-item{color:#91a8a9}
+.mobile-bottom-nav-item.active{color:#58d194}
+@media(max-width:1100px){.app-sidebar{width:224px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.app-topbar .header-container{min-height:60px;padding-inline:12px}.app-topbar .header-info h1{font-size:14px}.app-topbar .logo{width:34px;height:34px}.main-content{padding:18px 12px 92px}.stats-grid{gap:10px!important}.stats-grid .stat-card{min-height:104px;padding:15px!important}.stats-grid .stat-number{font-size:26px}.members-header{padding:10px!important;border-radius:13px!important}.app-main :is(.tree-section,.relations-page,.settings-card,.archive-card,.member-data-table-section){border-radius:13px}}
+@media(max-width:420px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-grid .stat-info h3{font-size:11px}.stats-grid .stat-number{font-size:24px}}
