@@ -45,3 +45,12 @@ test('archive deletion uses the same permission gate as archive creation and edi
     assert.match(source, /router\.put\('\/:id', tenantAuth, requireArchiveEdit,/);
     assert.match(source, /router\.delete\('\/:id', tenantAuth, requireArchiveEdit,/);
 });
+
+
+test('platform membership management routes are declared once and use verified-account invitation flow',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../routes/platform.js'),'utf8');
+ assert.equal((source.match(/router\.get\('\/clans\/:clanId\/memberships'/g)||[]).length,1);
+ assert.equal((source.match(/router\.post\('\/clans\/:clanId\/memberships'/g)||[]).length,1);
+ assert.match(source,/!user \|\| !user\.googleSubject \|\| user\.authProvider !== 'google'/);
+ assert.match(source,/router\.use\(auth\)/);
+});
