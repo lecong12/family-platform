@@ -335,19 +335,19 @@ router.post('/login', async (req, res) => {
 
 // Attach the verified Google OIDC subject to the already-authenticated legacy user.
 // Password re-authentication is required; existing user id and clan memberships remain.
-router.post('/google/link-identity', auth, async (req, res) => {
+router.post('/google/link-identity', async (req, res) => {
     try {
         const code = typeof req.body?.code === 'string' ? req.body.code : '';
+        const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
         const password = typeof req.body?.password === 'string' ? req.body.password : '';
-        if (!/^[A-Za-z0-9_-]{40,}$/.test(code) || !password) {
-            return res.status(400).json({ success: false, message: 'Thiếu mã liên kết hoặc mật khẩu tài khoản cũ.' });
+        if (!/^[A-Za-z0-9_-]{40,}$/.test(code) || !username || !password) {
+            return res.status(400).json({ success: false, message: 'Thiếu mã liên kết, tên đăng nhập hoặc mật khẩu tài khoản cũ.' });
         }
 
-        const digest = crypto.createHash('sha256').update(code).digest('hex');
-        const user = await User.findById(req.user.id).select(
+        const user = await User.findOne({ username }).select(
             '+googleLinkCodeHash +googleLinkCodeExpiresAt +pendingGoogleSubject +pendingGoogleEmail'
         );
-        if (!user || user.googleLinkCodeHash !== digest ||
+        if (!user || user.googleLinkCodeHash !== crypto.createHash('sha256').update(code).digest('hex') ||
             !user.googleLinkCodeExpiresAt || user.googleLinkCodeExpiresAt <= new Date() ||
             !user.pendingGoogleSubject || !isValidEmail(user.pendingGoogleEmail)) {
             return res.status(401).json({ success: false, message: 'Mã liên kết Google đã hết hạn, đã được sử dụng hoặc không hợp lệ.' });
@@ -363,11 +363,10 @@ router.post('/google/link-identity', auth, async (req, res) => {
         const duplicateSubject = await User.findOne({ googleSubject: user.pendingGoogleSubject, _id: { $ne: user._id } });
         if (duplicateSubject) return res.status(409).json({ success: false, code: 'GOOGLE_ID_IN_USE', message: 'Tài khoản Google này đã liên kết với một tài khoản khác.' });
 
-        // Atomically consume the challenge and bind the exact identity validated by Google.
         const linked = await User.findOneAndUpdate(
             {
                 _id: user._id,
-                googleLinkCodeHash: digest,
+                googleLinkCodeHash: crypto.createHash('sha256').update(code).digest('hex'),
                 googleLinkCodeExpiresAt: { $gt: new Date() },
                 pendingGoogleSubject: user.pendingGoogleSubject,
                 pendingGoogleEmail: user.pendingGoogleEmail
@@ -390,9 +389,21 @@ router.post('/google/link-identity', auth, async (req, res) => {
         );
         if (!linked) return res.status(401).json({ success: false, message: 'Mã liên kết đã được sử dụng hoặc hết hạn.' });
 
+        const memberships = await ClanMembership.find({ userId: linked._id, status: 'active' })
+            .populate({ path: 'clanId', match: { status: 'active' } }).lean();
+        const accessibleMemberships = memberships.filter(item => item.clanId);
+        const legacyMembership = accessibleMemberships.length === 1 ? accessibleMemberships[0] : null;
+        const issued = issueLoginToken(linked, legacyMembership);
+
         return res.json({
             success: true,
             message: 'Đã liên kết Google với tài khoản cũ. Mã tài khoản và quyền thành viên được giữ nguyên.',
+            token: issued.token,
+            role: issued.role,
+            inputBranch: issued.inputBranch,
+            platformRole: issued.platformRole,
+            landingPath: linked.platformRole === 'super_admin' ? '/platform.html'
+                : accessibleMemberships.length ? '/workspaces.html' : '/legacy-access.html',
             user: { id: String(linked._id), username: linked.username, email: linked.email }
         });
     } catch (error) {
