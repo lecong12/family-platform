@@ -16,8 +16,7 @@
 - Nhập và xuất dữ liệu CSV, Excel và GEDCOM.
 - Đồng bộ dữ liệu với Google Sheets.
 - Xuất PDF sổ gia phả, cây gia phả và phả đồ truyền thống.
-
-### Tài khoản và trợ lý
+ lý
 
 - Đăng nhập bằng tài khoản và phân quyền người dùng.
 - Quản lý hoạt động thay đổi dữ liệu thành viên.
