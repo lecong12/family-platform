@@ -1,0 +1,21 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+test('viewer membership never inherits a legacy account administrator role', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../routes/platform.js'), 'utf8');
+    assert.match(source, /membership\.role === 'viewer' \? 'viewer'/);
+    assert.doesNotMatch(source, /membership\.role === 'viewer' \? legacyPermissions\.role/);
+});
+
+test('main bootstrap refreshes its local token after selecting a clan workspace', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../public/js/main.js'), 'utf8');
+    const selected = source.indexOf('const workspaceReady = await ensureActiveClanWorkspace(token)');
+    const refreshed = source.indexOf("token = localStorage.getItem('token') || token", selected);
+    const switcher = source.indexOf('addClanWorkspaceSwitcher()', selected);
+    assert.ok(selected >= 0);
+    assert.ok(refreshed > selected);
+    assert.ok(switcher > refreshed);
+    assert.match(source.slice(refreshed, switcher), /userRole = localStorage\.getItem\('userRole'\) \|\| userRole/);
+});

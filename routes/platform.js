@@ -95,7 +95,7 @@ router.post('/me/select-clan', async (req, res) => {
         const role = isSuperAdmin ? 'owner' : (
             membership.role === 'clan_owner' ? 'owner' :
             membership.role === 'editor' ? 'admin' :
-            membership.role === 'viewer' ? legacyPermissions.role : 'viewer'
+            membership.role === 'viewer' ? 'viewer' : 'viewer'
         );
         const inputBranch = isSuperAdmin ? null : (membership.inputBranch || null);
         const token = require('jsonwebtoken').sign({

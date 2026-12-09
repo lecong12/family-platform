@@ -412,6 +412,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    // ensureActiveClanWorkspace may have exchanged an unscoped/expired token
+    // for a newly signed token bound to the selected clan. Use that token
+    // for every request and role check in the remainder of this bootstrap.
+    token = localStorage.getItem('token') || token;
+    userRole = localStorage.getItem('userRole') || userRole;
+
     addClanWorkspaceSwitcher();
     renderDashboardTab();
     loadContributionRequests();
