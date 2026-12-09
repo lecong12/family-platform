@@ -6903,9 +6903,9 @@ function importGedcomFile() {
         formData.append('gedcomfile', file);
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(\${API_URL}/api/import-gedcom, {
+            const response = await fetch(`${API_URL}/api/import-gedcom`, {
                 method: 'POST',
-                headers: { Authorization: \`Bearer \${token}\` },
+                headers: { Authorization: `Bearer ${token}` },
                 body: formData
             });
             const result = await response.json().catch(() => ({}));
