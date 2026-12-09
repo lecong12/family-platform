@@ -59,6 +59,7 @@ const issueLoginToken = (user, membership = null) => {
         token: jwt.sign({
             username: user.username,
             id: String(user._id),
+            email: user.email || '',
             role,
             inputBranch,
             platformRole
@@ -174,25 +175,12 @@ router.get('/google/callback', async (req, res) => {
         }
         await user.save();
 
+        // Google authenticates the identity and establishes an email-to-user link.
+        // It does not automatically grant membership or genealogy access.
         const isSuperAdmin = user.platformRole === 'super_admin';
-        const memberships = isSuperAdmin ? [] : await ClanMembership.find({
-            userId: user._id,
-            status: 'active'
-        }).populate({ path: 'clanId', match: { status: 'active' } }).lean();
-        const accessibleMemberships = memberships.filter(item => item.clanId);
 
-        if (!isSuperAdmin && !canViewGenealogy(user) && accessibleMemberships.length === 0) {
-            // A valid Google identity alone never grants clan access.
-            // Allow existing accounts to finish sign-in only when a pre-existing,
-            // legacy-approved platform role is present; the tenant picker still
-            // issues a scoped token only for an active membership.
-            if (!user.accessApproved) {
-                return res.redirect('/login.html?oauth_error=not_invited');
-            }
-        }
-
-        // Do not put bearer tokens in the redirect URL. Create a one-time,
-        // short-lived handoff code and exchange it over a POST after redirect.
+        // Existing users may link their old account through the same verified email.
+        // New Google identities remain pending until an administrator grants membership.
         const handoffCode = crypto.randomBytes(32).toString('base64url');
         const handoffDigest = crypto.createHash('sha256').update(handoffCode).digest('hex');
         user.googleLoginCodeHash = handoffDigest;
