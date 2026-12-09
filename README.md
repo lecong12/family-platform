@@ -44,7 +44,6 @@
 | PDF | `@react-pdf/renderer`, esbuild |
 | Tệp ti
 ew
-### Yêu cầu
 
 - Node.js 18 trở lên
 - npm
