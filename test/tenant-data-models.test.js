@@ -63,7 +63,18 @@ test('all tenant models define clanId and compound unique identity indexes',()=>
  assert.ok(Archive.schema.indexes().some(([keys,opts])=>keys.clanId===1&&keys.short_id===1&&opts.unique));
 });
 
-test('tenant ownership migration script parses without running against a database',()=>{
+
+test('tenant workspace browser scripts parse cleanly',()=>{
+ const main=fs.readFileSync(path.join(__dirname,'../public/js/main.js'),'utf8');
+ assert.doesNotThrow(()=>new vm.Script(main,{filename:'public/js/main.js'}));
+ for(const file of ['../public/platform.html','../public/workspaces.html']){
+  const html=fs.readFileSync(path.join(__dirname,file),'utf8');
+  const script=html.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+  assert.ok(script,file+' inline script missing');
+  assert.doesNotThrow(()=>new vm.Script(script,{filename:file}));
+ }
+});
+\ntest('tenant ownership migration script parses without running against a database',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'migrate-tenant-data.js'}));
 });
