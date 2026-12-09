@@ -253,7 +253,7 @@ router.put('/:id', tenantAuth, requireArchiveEdit, upload.single('file'), async 
     }
 });
 
-router.delete('/:id', tenantAuth, async (req, res) => {
+router.delete('/:id', tenantAuth, requireArchiveEdit, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(400).json({ success: false, message: 'Mã tư liệu không hợp lệ.' });

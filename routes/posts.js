@@ -3,6 +3,7 @@ const router = express.Router();
 const Post = require('../models/Post');
 const auth = require('../middleware/auth');
 const tenantAuth = auth.tenantAuth; // Sử dụng middleware xác thực có sẵn
+const { requireClanRole } = require('../middleware/clan-context');
 const mongoose = require('mongoose');
 const { uploadPostPhoto } = require('../middleware/upload');
 const { normalizeImagePath } = require('../utils/image-path');
@@ -140,7 +141,7 @@ router.get('/', tenantAuth, async (req, res) => {
 });
 
 // 2. Tạo bài viết mới
-router.post('/', tenantAuth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
+router.post('/', tenantAuth, requireClanRole('clan_owner', 'editor'), uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
     try {
         // Kiểm tra quyền: Chỉ Admin/Owner mới được đăng bài
         if (req.user.role !== 'admin' && req.user.role !== 'owner') {
@@ -189,7 +190,7 @@ router.get('/:id', tenantAuth, async (req, res) => {
 });
 
 // 4. Cập nhật bài viết
-router.put('/:id', tenantAuth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
+router.put('/:id', tenantAuth, requireClanRole('clan_owner', 'editor'), uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
     try {
         const { title, content, category, is_pinned } = req.body;
         const post = await Post.findById(req.params.id);
@@ -229,7 +230,7 @@ router.put('/:id', tenantAuth, uploadPostPhoto.fields([{ name: 'image', maxCount
 });
 
 // 5. Xóa bài viết
-router.delete('/:id', tenantAuth, async (req, res) => {
+router.delete('/:id', tenantAuth, requireClanRole('clan_owner', 'editor'), async (req, res) => {
     try {
         const post = await Post.findById(req.params.id);
         if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });

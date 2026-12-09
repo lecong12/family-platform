@@ -30,3 +30,18 @@ test('map feature writes require an active clan owner or editor role', () => {
     ]) assert.ok(source.includes(route), 'Missing clan role guard: ' + route);
     assert.match(source, /const \{ requireClanRole \} = require\('\.\.\/middleware\/clan-context'\)/);
 });
+
+
+test('post creation, editing and deletion require an active clan owner or editor', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../routes/posts.js'), 'utf8');
+    assert.match(source, /router\.post\('\/', tenantAuth, requireClanRole\('clan_owner', 'editor'\), uploadPostPhoto\.fields/);
+    assert.match(source, /router\.put\('\/:id', tenantAuth, requireClanRole\('clan_owner', 'editor'\), uploadPostPhoto\.fields/);
+    assert.match(source, /router\.delete\('\/:id', tenantAuth, requireClanRole\('clan_owner', 'editor'\), async/);
+});
+
+test('archive deletion uses the same permission gate as archive creation and editing', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../routes/archive.js'), 'utf8');
+    assert.match(source, /router\.post\('\/', tenantAuth, requireArchiveEdit,/);
+    assert.match(source, /router\.put\('\/:id', tenantAuth, requireArchiveEdit,/);
+    assert.match(source, /router\.delete\('\/:id', tenantAuth, requireArchiveEdit,/);
+});
