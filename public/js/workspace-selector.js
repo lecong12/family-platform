@@ -41,9 +41,10 @@
   if(data.isSuperAdmin){location.replace('/platform.html');return;}
   const clans=Array.isArray(data.clans)?data.clans:[];
   if(!clans.length){
-   heading.textContent='Tài khoản chưa có không gian';
-   intro.textContent='Google đã xác thực thành công nhưng tài khoản chưa được cấp quyền vào dòng họ nào.';
-   throw Error('Vui lòng liên hệ quản trị viên để được cấp quyền truy cập.');
+   heading.textContent='Bạn chưa tham gia dòng họ nào';
+   intro.textContent='Tài khoản đã được tạo và xác thực thành công. Bạn có thể tham gia dòng họ khi được chủ dòng họ mời hoặc được cấp quyền.';
+   error.textContent='';
+   return;
   }
   // A single membership needs no workspace-selection screen: establish the
   // clan-scoped session on the server, then go straight to the application.
