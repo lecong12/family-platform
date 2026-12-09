@@ -318,6 +318,44 @@ router.post('/login', async (req, res) => {
     }
 });
 
+// Link Google identity to an existing legacy account after password re-authentication.
+// This avoids guessing which account owns a verified email and preserves the original user id.
+router.post('/google/link-existing', auth, async (req, res) => {
+    try {
+        const email = normalizeEmail(req.body?.email);
+        const password = typeof req.body?.password === 'string' ? req.body.password : '';
+        if (!isValidEmail(email) || !password) {
+            return res.status(400).json({ success: false, message: 'Vui lòng nhập Google email và mật khẩu tài khoản cũ.' });
+        }
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản cũ.' });
+        if (user.email && user.email !== email) {
+            return res.status(409).json({ success: false, code: 'EMAIL_ALREADY_LINKED', message: 'Tài khoản đã gắn với email khác. Hãy liên hệ quản trị viên để thay đổi.' });
+        }
+        const existingEmail = await User.findOne({ email, _id: { $ne: user._id } });
+        if (existingEmail) {
+            return res.status(409).json({ success: false, code: 'EMAIL_IN_USE', message: 'Email này đã gắn với một tài khoản khác. Không thể tự động gộp hai tài khoản.' });
+        }
+        const stored = String(user.password || '');
+        const hashed = /^\$2[aby]\$\d{2}\$/.test(stored);
+        const matches = hashed ? await bcrypt.compare(password, stored) : stored === password;
+        if (!matches) return res.status(401).json({ success: false, message: 'Mật khẩu tài khoản cũ không đúng.' });
+
+        user.email = email;
+        if (!hashed) user.password = await bcrypt.hash(password, 10);
+        await user.save();
+        return res.json({
+            success: true,
+            message: 'Đã gắn email Google với tài khoản cũ. Vai trò và quyền thành viên được giữ nguyên.',
+            user: { id: String(user._id), username: user.username, email: user.email }
+        });
+    } catch (error) {
+        if (error.code === 11000) return res.status(409).json({ success: false, message: 'Email đã được gắn với tài khoản khác.' });
+        console.error('Link legacy account failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể gắn email với tài khoản cũ.' });
+    }
+});
+
 // Return current memberships from the database, never trust a client-supplied clan list.
 router.get('/me', auth, async (req, res) => {
     try {
