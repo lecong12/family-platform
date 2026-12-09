@@ -7,7 +7,7 @@
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0f172a;color:#e5e7eb;font:16px system-ui;display:grid;place-items:center;padding:24px}
 main{width:min(760px,100%)}h1{font-size:26px;margin:0 0 8px}p{color:#94a3b8;margin:0 0 22px}.list{display:grid;gap:12px}.clan{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;border:1px solid #334155;border-radius:16px;background:#172033}.clan h2{font-size:18px;margin:0 0 4px}.clan small{color:#94a3b8}.clan button{border:0;border-radius:10px;background:#16a34a;color:white;padding:10px 16px;font-weight:700;cursor:pointer}.error{color:#fca5a5;margin-top:18px;white-space:pre-wrap}
 </style></head>
-<body><main><h1>Chọn không gian dòng họ</h1><p>Mỗi không gian có dữ liệu riêng. Chọn dòng họ muốn làm việc trước khi mở gia phả.</p><div id="list" class="list">Đang tải danh sách dòng họ…</div><div id="error" class="error"></div></main>
+<body><main><h1>Chọn không gian dòng họ</h1><p>Mỗi không gian có dữ liệu riêng. Chọn dòng họ bạn được cấp quyền truy cập.</p><div id="list" class="list">Đang tải danh sách dòng họ…</div><div id="error" class="error"></div></main>
 <script>
 (async function(){
  const token=localStorage.getItem('token');if(!token){location.href='/login.html';return;}
@@ -15,13 +15,25 @@ main{width:min(760px,100%)}h1{font-size:26px;margin:0 0 8px}p{color:#94a3b8;marg
  try{
   const response=await fetch('/api/platform/me/clans',{headers:{Authorization:'Bearer '+token}});
   const data=await response.json();if(!response.ok||!data.success)throw Error(data.message||'Không thể tải danh sách dòng họ.');
-  if(!Array.isArray(data.clans)||!data.clans.length)throw Error('Tài khoản chưa được cấp quyền vào dòng họ nào.');
+  if(data.isSuperAdmin){location.replace('/platform.html');return;}
+  if(!Array.isArray(data.clans)||!data.clans.length)throw Error('Email Google này chưa được cấp quyền vào dòng họ nào. Hãy liên hệ quản trị viên dòng họ.');
   list.innerHTML='';
   data.clans.forEach(clan=>{
    const card=document.createElement('section');card.className='clan';
    const info=document.createElement('div'),title=document.createElement('h2'),meta=document.createElement('small'),button=document.createElement('button');
-   title.textContent=clan.name||'Dòng họ';meta.textContent=(clan.slug||'')+(clan.membershipRole?' · '+clan.membershipRole:'');
-   info.append(title,meta);button.textContent='Mở không gian';button.onclick=()=>{localStorage.setItem('activeClanId',String(clan._id));localStorage.setItem('activeClanName',clan.name||'');location.href='/';};
+   title.textContent=clan.name||'Dòng họ';
+   const roles={clan_owner:'Chủ dòng họ',editor:'Biên tập viên',viewer:'Người xem'};
+   meta.textContent=(clan.slug||'')+' · '+(roles[clan.membershipRole]||'Thành viên')+(clan.inputBranch?' · Chi '+clan.inputBranch:'');
+   info.append(title,meta);button.textContent='Mở không gian';button.onclick=async()=>{
+    button.disabled=true;button.textContent='Đang mở…';
+    try{
+     const selected=await fetch('/api/platform/me/select-clan',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({clanId:String(clan._id)})});
+     const session=await selected.json();if(!selected.ok||!session.success)throw Error(session.message||'Không thể mở dòng họ.');
+     localStorage.setItem('token',session.token);localStorage.setItem('activeClanId',String(clan._id));localStorage.setItem('activeClanName',clan.name||'');
+     localStorage.setItem('userRole',session.role||'viewer');localStorage.setItem('inputBranch',session.inputBranch||'');
+     location.href='/';
+    }catch(e){error.textContent=e.message||'Không thể mở dòng họ.';button.disabled=false;button.textContent='Mở không gian';}
+   };
    card.append(info,button);list.append(card);
   });
  }catch(e){list.textContent='';error.textContent=e.message||'Đã xảy ra lỗi.';}

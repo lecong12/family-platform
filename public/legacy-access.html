@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chọn cách truy cập gia phả</title>
+<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#0f172a;color:#e5e7eb;font:16px system-ui,sans-serif}main{width:min(540px,100%);padding:30px;border:1px solid #334155;border-radius:18px;background:#172033}h1{font-size:22px;margin:0 0 12px}p{color:#aab8cc;line-height:1.6}.email{color:#fff;font-weight:700;overflow-wrap:anywhere}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}button{border:0;border-radius:9px;padding:11px 15px;background:#16a34a;color:white;font-weight:700;cursor:pointer}.secondary{background:#334155}</style>
+</head><body><main>
+<h1>Tài khoản cũ vẫn được giữ nguyên</h1>
+<p>Xin chào <span class="email" id="name"></span>.</p>
+<p>Bạn đã đăng nhập bằng tài khoản trước đây. Hệ thống chưa có thông tin email Google gắn với tài khoản này, vì vậy chưa thể tự động đối chiếu quyền ở từng dòng họ.</p>
+<p>Bạn có thể tiếp tục sử dụng tài khoản cũ và liên hệ quản trị viên để gắn Google email đã xác minh với đúng tài khoản này. Không cần đăng ký tài khoản mới và không mất dữ liệu hoặc vai trò hiện có.</p>
+<div class="actions"><button onclick="location.href='/link-google-account.html'">Liên kết email Google</button><button class="secondary" onclick="location.href='/'">Tiếp tục theo phiên cũ</button><button class="secondary" id="logout">Đăng xuất</button></div>
+</main><script>
+document.getElementById('name').textContent=localStorage.getItem('userName')||'';
+document.getElementById('logout').onclick=()=>{['token','userRole','userName','userEmail','platformRole','inputBranch','activeClanId','activeClanName'].forEach(k=>localStorage.removeItem(k));location.href='/login.html';};
+</script></body></html>

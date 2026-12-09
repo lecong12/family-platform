@@ -5,10 +5,17 @@ const ClanMembership = require('../models/ClanMembership');
 // Mount after normal authentication only on routes already migrated to tenant-scoped queries.
 // Never accept a spreadsheet ID from the client.
 const requireClanContext = async (req, res, next) => {
-    let clanId = String(req.header('X-Clan-Id') || req.params.clanId || '').trim();
+    const requestedClanId = String(req.header('X-Clan-Id') || req.params.clanId || '').trim();
+    const tokenClanId = String(req.user?.clanId || '').trim();
+    let clanId = tokenClanId || requestedClanId;
 
     try {
-        if (!clanId && req.user?.platformRole !== 'super_admin') {
+        // A clan-scoped session is cryptographically bound to exactly one clan.
+        // A caller cannot switch tenant by editing X-Clan-Id.
+        if (tokenClanId && requestedClanId && tokenClanId !== requestedClanId) {
+            return res.status(403).json({ success: false, code: 'CLAN_SCOPE_MISMATCH', message: 'Phiên đăng nhập không có quyền truy cập dòng họ được yêu cầu.' });
+        }
+        if (!tokenClanId && !clanId && req.user?.platformRole !== 'super_admin') {
             const memberships = await ClanMembership.find({ userId: req.user?.id, status: 'active' }).select('clanId').limit(2).lean();
             if (memberships.length === 1) clanId = String(memberships[0].clanId);
             else if (memberships.length > 1) return res.status(409).json({ success: false, code: 'CLAN_SELECTION_REQUIRED', message: 'Tài khoản có nhiều dòng họ. Vui lòng chọn dòng họ và gửi X-Clan-Id.' });
