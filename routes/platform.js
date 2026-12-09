@@ -133,11 +133,11 @@ router.post('/clans/:clanId/memberships', isClanManager, async (req, res) => {
         }
         const clan = await Clan.findOne({ _id: req.params.clanId, status: 'active' });
         if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ hoặc dòng họ không hoạt động.' });
-        const user = await User.findOne({ email }).select('_id username email displayName');
-        if (!user) return res.status(404).json({
+        const user = await User.findOne({ email }).select('_id username email displayName googleSubject authProvider');
+        if (!user || !user.googleSubject || user.authProvider !== 'google') return res.status(404).json({
             success: false,
             code: 'GOOGLE_ACCOUNT_NOT_FOUND',
-            message: 'Email này chưa đăng nhập Google lần đầu. Hãy yêu cầu người đó xác thực Google trước, sau đó cấp quyền.'
+            message: 'Email này chưa xác thực Google hoặc chưa liên kết với tài khoản cũ. Hãy yêu cầu người đó đăng nhập Google trước.'
         });
 
         const membership = await ClanMembership.findOneAndUpdate(
@@ -157,8 +157,8 @@ router.post('/clans/:clanId/memberships', isClanManager, async (req, res) => {
         return res.status(201).json({
             success: true,
             membership: {
-                clanId: String(clan._id),
-                userId: String(user._id),
+                clanId: String(membership.clanId),
+                userId: String(membership.userId),
                 email: user.email,
                 displayName: user.displayName || '',
                 role: membership.role,
