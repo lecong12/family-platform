@@ -5,6 +5,9 @@
  const heading=document.getElementById('heading');
  const intro=document.getElementById('intro');
  const error=document.getElementById('error');
+ const createCard=document.getElementById('create-card');
+ const createForm=document.getElementById('create-form');
+ const createButton=document.getElementById('create-button');
  const roles={clan_owner:'Chủ dòng họ',editor:'Biên tập viên',viewer:'Người xem'};
 
  function saveSession(session,clan){
@@ -42,7 +45,8 @@
   const clans=Array.isArray(data.clans)?data.clans:[];
   if(!clans.length){
    heading.textContent='Bạn chưa tham gia dòng họ nào';
-   intro.textContent='Tài khoản đã được tạo và xác thực thành công. Bạn có thể tham gia dòng họ khi được chủ dòng họ mời hoặc được cấp quyền.';
+   intro.textContent='Tài khoản đã được xác thực. Bạn có thể tạo một không gian gia phả mới và trở thành Chủ dòng họ.';
+   createCard.hidden=false;
    error.textContent='';
    return;
   }

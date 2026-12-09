@@ -25,7 +25,12 @@ const auth = async (req, res, next) => {
         if (!user) return res.status(401).json({ message: 'Tài khoản không còn tồn tại. Vui lòng đăng nhập lại.' });
 
         const isSuperAdmin = user.platformRole === 'super_admin';
-        if (!isSuperAdmin && !canViewGenealogy(user)) {
+        // Permit only the authenticated workspace bootstrap endpoints to run
+        // before a first clan membership exists. All genealogy APIs remain gated.
+        const isPlatformWorkspaceBootstrap = req.baseUrl === '/api/platform'
+            && req.path === '/me/clans'
+            && ['GET', 'POST'].includes(req.method);
+        if (!isSuperAdmin && !canViewGenealogy(user) && !isPlatformWorkspaceBootstrap) {
             const hasActiveMembership = await ClanMembership.exists({ userId: user._id, status: 'active' });
             if (!hasActiveMembership) return res.status(403).json({ message: 'Tài khoản chưa được cấp quyền vào dòng họ nào.' });
         }

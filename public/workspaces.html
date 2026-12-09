@@ -12,11 +12,14 @@ main{width:min(760px,100%)}.eyebrow{font-size:12px;letter-spacing:.14em;color:#8
 h1{font-size:clamp(24px,4vw,32px);margin:0 0 8px;letter-spacing:-.03em}
 .intro{color:#aab8cc;margin:0 0 26px;line-height:1.6}
 .list{display:grid;gap:12px}.clan{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px;border:1px solid #334155;border-radius:16px;background:rgba(23,32,51,.92);box-shadow:0 12px 30px #02061722}
-.clan h2{font-size:18px;margin:0 0 5px}.clan small{color:#94a3b8;line-height:1.5}.clan button{flex:none;border:0;border-radius:10px;background:#16a34a;color:white;padding:11px 17px;font-weight:700;cursor:pointer}
-.clan button:hover{background:#15803d}.clan button:disabled{opacity:.65;cursor:wait}
+.clan h2{font-size:18px;margin:0 0 5px}.clan small{color:#94a3b8;line-height:1.5}.clan button,.primary{flex:none;border:0;border-radius:10px;background:#16a34a;color:white;padding:11px 17px;font-weight:700;cursor:pointer}
+.clan button:hover,.primary:hover{background:#15803d}.clan button:disabled,.primary:disabled{opacity:.65;cursor:wait}
 .recent{display:inline-block;margin-left:8px;padding:3px 7px;border-radius:20px;background:#234331;color:#a7f3d0;font-size:11px;font-weight:700}
 .error{color:#fca5a5;margin-top:18px;white-space:pre-wrap;line-height:1.5}
-@media(max-width:560px){body{padding:18px}.clan{align-items:flex-start;flex-direction:column}.clan button{width:100%}}
+.create-card{margin-top:22px;padding:22px;border:1px solid #334155;border-radius:16px;background:rgba(23,32,51,.92)}
+.create-card h2{font-size:19px;margin:0 0 7px}.hint{color:#94a3b8;font-size:13px;line-height:1.5;margin:0 0 16px}
+form{display:grid;gap:12px}label{font-size:13px;color:#cbd5e1;font-weight:600}input,textarea{width:100%;margin-top:6px;padding:12px;border:1px solid #475569;border-radius:9px;background:#0f1b2d;color:#f8fafc;font:inherit}textarea{min-height:88px;resize:vertical}
+@media(max-width:560px){body{padding:18px}.clan{align-items:flex-start;flex-direction:column}.clan button{width:100%}.create-card{padding:18px}}
 </style>
 </head>
 <body class="workspaces-page">
@@ -25,8 +28,19 @@ h1{font-size:clamp(24px,4vw,32px);margin:0 0 8px;letter-spacing:-.03em}
 <h1 id="heading">Đang xác định không gian…</h1>
 <p id="intro" class="intro">Hệ thống đang kiểm tra quyền truy cập của tài khoản.</p>
 <div id="list" class="list" aria-live="polite"></div>
+<section id="create-card" class="create-card" hidden>
+<h2>Tạo dòng họ mới</h2>
+<p class="hint">Bạn có thể khởi tạo không gian gia phả riêng. Tài khoản tạo sẽ mặc định là Chủ dòng họ và có toàn quyền quản lý dòng họ này.</p>
+<form id="create-form">
+<label>Tên dòng họ
+<input id="clan-name" name="name" required maxlength="160" autocomplete="organization" placeholder="Ví dụ: Họ Nguyễn Văn"></label>
+<label>Giới thiệu (không bắt buộc)
+<textarea id="clan-description" name="description" maxlength="2000" placeholder="Thông tin giới thiệu về dòng họ"></textarea></label>
+<button id="create-button" class="primary" type="submit">Tạo dòng họ và truy cập</button>
+</form>
+</section>
 <div id="error" class="error" role="alert"></div>
 </main>
-<script src="/js/workspace-selector.js?v=20261209-ui-modules-v1"></script>
+<script src="/js/workspace-selector.js?v=20261210-self-create-clan-v1"></script>
 </body>
 </html>

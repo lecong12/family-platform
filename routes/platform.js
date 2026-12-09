@@ -35,6 +35,80 @@ const slugify = value => String(value || '').normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
     .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+router.post('/me/clans', async (req, res) => {
+    let createdClan = null;
+    try {
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(401).json({ success: false, message: 'Tài khoản không còn tồn tại.' });
+        if (user.authProvider !== 'google' || !user.googleSubject) {
+            return res.status(403).json({ success: false, code: 'GOOGLE_VERIFICATION_REQUIRED', message: 'Vui lòng đăng nhập bằng Google đã xác thực trước khi tạo dòng họ.' });
+        }
+        const existingMembership = await ClanMembership.exists({ userId: user._id, status: 'active' });
+        if (existingMembership) {
+            return res.status(409).json({ success: false, code: 'CLAN_ALREADY_ASSIGNED', message: 'Tài khoản đã tham gia dòng họ. Hãy chọn không gian hiện có.' });
+        }
+
+        const name = String(req.body?.name || '').trim();
+        const description = String(req.body?.description || '').trim();
+        if (!name || name.length > 160) {
+            return res.status(400).json({ success: false, message: 'Tên dòng họ phải có từ 1 đến 160 ký tự.' });
+        }
+        if (description.length > 2000) {
+            return res.status(400).json({ success: false, message: 'Mô tả không được vượt quá 2.000 ký tự.' });
+        }
+        const baseSlug = slugify(name);
+        if (!baseSlug) return res.status(400).json({ success: false, message: 'Không thể tạo mã định danh từ tên dòng họ. Vui lòng nhập tên khác.' });
+        let slug = baseSlug;
+        for (let suffix = 2; await Clan.exists({ slug }); suffix += 1) {
+            slug = `${baseSlug}-${suffix}`;
+            if (suffix > 100) throw new Error('Không thể tạo mã định danh duy nhất cho dòng họ.');
+        }
+
+        createdClan = await Clan.create({
+            name, slug, description, status: 'active', createdBy: user._id
+        });
+        const membership = await ClanMembership.create({
+            clanId: createdClan._id,
+            userId: user._id,
+            role: 'clan_owner',
+            status: 'active',
+            invitedBy: user._id,
+            joinedAt: new Date()
+        });
+
+        const token = require('jsonwebtoken').sign({
+            id: String(user._id),
+            username: user.username,
+            email: user.email || '',
+            platformRole: user.platformRole || 'user',
+            clanId: String(createdClan._id),
+            role: 'owner',
+            inputBranch: null,
+            membershipRole: membership.role
+        }, require('../utils/jwt-secret'), { expiresIn: '2h' });
+
+        return res.status(201).json({
+            success: true,
+            token,
+            clan: { id: String(createdClan._id), _id: String(createdClan._id), name: createdClan.name, slug: createdClan.slug },
+            role: 'owner',
+            membershipRole: 'clan_owner',
+            inputBranch: null
+        });
+    } catch (error) {
+        // Keep clan and owner membership consistent if the second write fails.
+        if (createdClan?._id) {
+            try { await Clan.deleteOne({ _id: createdClan._id, createdBy: req.user.id }); }
+            catch (cleanupError) { console.error('Rollback incomplete clan creation failed:', cleanupError); }
+        }
+        if (error.code === 11000) {
+            return res.status(409).json({ success: false, message: 'Mã định danh dòng họ vừa được sử dụng. Vui lòng thử lại.' });
+        }
+        console.error('Self-service clan creation failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể tạo dòng họ. Vui lòng thử lại.' });
+    }
+});
+
 router.get('/me/clans', async (req, res) => {
     try {
         if (req.user.platformRole === 'super_admin') {

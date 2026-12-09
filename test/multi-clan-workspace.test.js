@@ -54,3 +54,18 @@ test('platform membership management routes are declared once and use verified-a
  assert.match(source,/!user \|\| !user\.googleSubject \|\| user\.authProvider !== 'google'/);
  assert.match(source,/router\.use\(auth\)/);
 });
+
+
+test('first-time workspace users can bootstrap a clan without opening tenant APIs', () => {
+    const auth = fs.readFileSync(path.join(__dirname, '../middleware/auth.js'), 'utf8');
+    const platform = fs.readFileSync(path.join(__dirname, '../routes/platform.js'), 'utf8');
+    const selector = fs.readFileSync(path.join(__dirname, '../public/js/workspace-selector.js'), 'utf8');
+    assert.match(auth, /req\.baseUrl === '\/api\/platform'/);
+    assert.match(auth, /req\.path === '\/me\/clans'/);
+    assert.match(platform, /router\.post\('\/me\/clans'/);
+    assert.match(platform, /user\.authProvider !== 'google' \|\| !user\.googleSubject/);
+    assert.match(platform, /role: 'clan_owner'/);
+    assert.match(platform, /membershipRole: 'clan_owner'/);
+    assert.match(selector, /createCard\.hidden=false/);
+    assert.match(selector, /Tạo dòng họ và truy cập/);
+});
