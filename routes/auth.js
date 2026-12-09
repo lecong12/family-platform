@@ -299,7 +299,7 @@ router.post('/google/exchange', async (req, res) => {
             },
             hasClanAccess: isSuperAdmin || accessibleMemberships.length > 0,
             needsClanAccess: !isSuperAdmin && accessibleMemberships.length === 0,
-            landingPath: isSuperAdmin ? '/platform.html' : (accessibleMemberships.length ? '/workspaces.html' : '/pending-access.html')
+            landingPath: isSuperAdmin ? '/platform.html' : '/workspaces.html'
         });
     } catch (error) {
         console.error('Google login code exchange failed:', error);
