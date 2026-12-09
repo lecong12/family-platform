@@ -270,6 +270,11 @@ function findRelationship(firstId, secondId, members) {
         const bPaternalPath = bHasBothParents && b.sideA === 'paternal' && b.sideB === 'paternal';
         return a.totalGenerations - b.totalGenerations
             || Number(bPaternalPath) - Number(aPaternalPath)
+            // For a paternal cousin branch with both grandparents reachable,
+            // prefer the shared paternal grandfather over the grandmother.
+            || (aPaternalPath && bPaternalPath
+                ? (a.commonAncestor.gender === 'Nam' ? -1 : b.commonAncestor.gender === 'Nam' ? 1 : 0)
+                : 0)
             || (a.sideA === 'paternal' ? -1 : b.sideA === 'paternal' ? 1 : 0)
             || String(a.commonAncestor.full_name || '').localeCompare(String(b.commonAncestor.full_name || ''), 'vi');
     });
