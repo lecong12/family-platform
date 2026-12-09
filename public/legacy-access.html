@@ -7,7 +7,7 @@
 <p>Xin chào <span class="email" id="name"></span>.</p>
 <p>Bạn đã đăng nhập bằng tài khoản trước đây. Hệ thống chưa có thông tin email Google gắn với tài khoản này, vì vậy chưa thể tự động đối chiếu quyền ở từng dòng họ.</p>
 <p>Bạn có thể tiếp tục sử dụng tài khoản cũ và liên hệ quản trị viên để gắn Google email đã xác minh với đúng tài khoản này. Không cần đăng ký tài khoản mới và không mất dữ liệu hoặc vai trò hiện có.</p>
-<div class="actions"><button onclick="location.href='/'">Tiếp tục theo phiên cũ</button><button class="secondary" id="logout">Đăng xuất</button></div>
+<div class="actions"><button onclick="location.href='/link-google-account.html'">Liên kết email Google</button><button class="secondary" onclick="location.href='/'">Tiếp tục theo phiên cũ</button><button class="secondary" id="logout">Đăng xuất</button></div>
 </main><script>
 document.getElementById('name').textContent=localStorage.getItem('userName')||'';
 document.getElementById('logout').onclick=()=>{['token','userRole','userName','userEmail','platformRole','inputBranch','activeClanId','activeClanName'].forEach(k=>localStorage.removeItem(k));location.href='/login.html';};
