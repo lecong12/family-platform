@@ -3,13 +3,7 @@ const mongoose = require('mongoose');
 const router = express.Router();
 const Member = require('../models/Member');
 const MemberAudit = require('../models/MemberAudit');
-const Activity = mongoose.models.Activity || mongoose.model('Activity', new mongoose.Schema({
-    actor_name: String,
-    actor_role: String,
-    action_type: { type: String, enum: ['create', 'update', 'delete'] },
-    description: String,
-    created_at: { type: Date, default: Date.now }
-}));
+const Activity = require('../models/Activity');
 const auth = require('../middleware/auth');
 const tenantAuth = auth.tenantAuth;
 

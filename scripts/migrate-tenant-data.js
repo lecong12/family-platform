@@ -24,10 +24,16 @@ async function main(){
  }
  if(failed)throw Error('Có bản ghi chưa rõ chủ sở hữu hoặc xung đột mã. Không thay đổi dữ liệu.');
  if(!opt.apply){console.log('DRY RUN: dữ liệu chưa thay đổi.');return;}
- const session=await mongoose.startSession();try{await session.withTransaction(async()=>{for(const p of plans)for(const row of p.assigned.filter(x=>!x.existing))
-  await db.collection(p.name).updateOne({_id:row.id,$or:[{clanId:{$exists:false}},{clanId:null}]},{$set:{clanId:new mongoose.Types.ObjectId(row.clanId)}},{session});});}finally{await session.endSession();}
- const members=db.collection('members');if((await members.indexes()).some(x=>x.name==='id_1'))await members.dropIndex('id_1');await members.createIndex({clanId:1,id:1},{unique:true,name:'clanId_1_id_1'});
- const archives=db.collection('archive_items');if((await archives.indexes()).some(x=>x.name==='short_id_1'))await archives.dropIndex('short_id_1');await archives.createIndex({clanId:1,short_id:1},{unique:true,name:'clanId_1_short_id_1'});
+ const session=await mongoose.startSession();try{await session.withTransaction(async()=>{for(const p of plans)for(const row of p.assigned.filter(x=>!x.existing)) {
+  if(p.name==='clan_book_contents' && row.id==='main') {
+   const legacy=await db.collection(p.name).findOne({_id:'main'},{session});
+   if(legacy){await db.collection(p.name).deleteOne({_id:'main'},{session});delete legacy._id;legacy._id=new mongoose.Types.ObjectId();legacy.clanId=new mongoose.Types.ObjectId(row.clanId);await db.collection(p.name).insertOne(legacy,{session});}
+  } else {
+   await db.collection(p.name).updateOne({_id:row.id,$or:[{clanId:{$exists:false}},{clanId:null}]},{$set:{clanId:new mongoose.Types.ObjectId(row.clanId)}},{session});
+  }
+ }});}finally{await session.endSession();}
+ const members=db.collection('members');await members.createIndex({clanId:1,id:1},{unique:true,name:'clanId_1_id_1'});if((await members.indexes()).some(x=>x.name==='id_1'))await members.dropIndex('id_1');
+ const archives=db.collection('archive_items');await archives.createIndex({clanId:1,short_id:1},{unique:true,name:'clanId_1_short_id_1'});if((await archives.indexes()).some(x=>x.name==='short_id_1'))await archives.dropIndex('short_id_1');
  await db.collection('clan_book_contents').createIndex({clanId:1},{unique:true,sparse:true,name:'clanId_1_unique'});
  await db.collection('member_sequences').createIndex({clanId:1,_id:1},{unique:true,name:'clanId_1__id_1'});
  console.log('Đã gắn clanId theo manifest và tạo chỉ mục phân vùng.');
