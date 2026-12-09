@@ -2,8 +2,9 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const Member = require('../models/Member');
 
-// Lấy chuỗi kết nối từ biến môi trường hoặc dùng mặc định
-const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://lecong12:Lecong78@cluster0.onrzjrx.mongodb.net/family-app?retryWrites=true&w=majority';
+// Chỉ sử dụng database được cấu hình riêng qua biến môi trường.
+const MONGO_URI = process.env.MONGO_URI;
+if (!MONGO_URI) throw new Error('MONGO_URI is not configured.');
 
 const cleanup = async () => {
     try {
