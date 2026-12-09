@@ -15,14 +15,14 @@ function makeBackup(clanId) {
         clanId: String(clanId),
         collections: Object.fromEntries(collectionNames.map(name => [
             name,
-            [{ _id: new mongoose.Types.ObjectId(), clanId }]
+            [{ _id: new mongoose.Types.ObjectId(), clanId: { $familyType: 'ObjectId', value: String(clanId) } }]
         ]))
     };
     backup.checksum = checksum(backup);
     return backup;
 }
 
-test('accepts a complete backup whose every record belongs to the active clan', () => {
+test('recognizes clanId encoded as ObjectId in a generated backup', () => {
     const backup = makeBackup(clanA);
     assert.equal(validateBackup(backup, clanA).ok, true);
 });
@@ -41,14 +41,14 @@ test('rejects checksum tampering', () => {
     assert.equal(validateBackup(backup, clanA).status, 400);
 });
 
-test('rejects a record without clanId or with another clanId even if checksum is recomputed', () => {
+test('rejects records without clanId or with another clanId even if checksum is recomputed', () => {
     const backup = makeBackup(clanA);
     backup.collections[collectionNames[0]].push({ _id: new mongoose.Types.ObjectId() });
     backup.checksum = checksum(backup);
     assert.equal(validateBackup(backup, clanA).status, 400);
 
     const forged = makeBackup(clanA);
-    forged.collections[collectionNames[0]][0].clanId = clanB;
+    forged.collections[collectionNames[0]][0].clanId.value = String(clanB);
     forged.checksum = checksum(forged);
     assert.equal(validateBackup(forged, clanA).status, 400);
 });
@@ -60,6 +60,11 @@ test('rejects added or omitted collection names', () => {
     assert.equal(validateBackup(backup, clanA).status, 400);
 });
 
-test('preserves the audit collection during restore', () => {
+test('keeps audit logs out of the restore replacement set', () => {
     assert.equal(backupRouter._test.restoreNames.includes('member_audits'), false);
+});
+
+test('fails closed while any included data model has not been tenant-scoped', () => {
+    assert.ok(backupRouter._test.modelsMissingClanId.length > 0);
+    assert.ok(backupRouter._test.modelsMissingClanId.includes('Member'));
 });

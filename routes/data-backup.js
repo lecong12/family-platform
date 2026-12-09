@@ -32,6 +32,12 @@ const BackupRecord = mongoose.models.BackupRecord || mongoose.model('BackupRecor
 
 const byCollection = new Map(tenantModels.map(model => [model.collection.collectionName, model]));
 const collectionNames = [...byCollection.keys()].sort();
+// Fail closed: the current legacy data models are not yet tenant-scoped.
+// Never produce an apparently successful but empty/incomplete clan backup.
+const modelsMissingClanId = tenantModels
+    .filter(model => !model.schema.path('clanId'))
+    .map(model => model.modelName);
+
 const restoreNames = collectionNames.filter(name => name !== 'member_audits');
 const preservedNames = ['member_audits', 'users', 'backup_records', 'clans', 'clanmemberships'];
 
@@ -78,6 +84,12 @@ function checksum(payload) {
     return crypto.createHash('sha256').update(JSON.stringify(copy)).digest('hex');
 }
 
+function readEncodedObjectId(value) {
+    if (value && typeof value === 'object' && value.$familyType === 'ObjectId') return value.value;
+    if (value && typeof value === 'object' && value._bsontype === 'ObjectId' && typeof value.toHexString === 'function') return value.toHexString();
+    return value;
+}
+
 function validateBackup(backup, activeClanId) {
     if (!backup || backup.format !== 'family-platform-clan-backup' || backup.version !== 2) {
         return { ok: false, status: 400, message: 'Tệp không đúng định dạng sao lưu dòng họ phiên bản 2. Bản sao lưu toàn hệ thống hoặc phiên bản cũ không được phép phục hồi tại đây.' };
@@ -100,7 +112,7 @@ function validateBackup(backup, activeClanId) {
         if (!Array.isArray(rows)) return { ok: false, status: 400, message: 'Dữ liệu collection không hợp lệ: ' + name };
         for (const row of rows) {
             if (!row || typeof row !== 'object' || Array.isArray(row) ||
-                String(row.clanId || '') !== String(activeClanId)) {
+                String(readEncodedObjectId(row.clanId) || '') !== String(activeClanId)) {
                 return { ok: false, status: 400, message: 'Phát hiện bản ghi thiếu hoặc sai clanId trong collection ' + name + '. Không thể phục hồi an toàn.' };
             }
         }
@@ -148,6 +160,17 @@ async function buildBackup(req) {
 }
 
 router.use(auth, requireClanContext, requireClanRole('clan_owner'));
+router.use((req, res, next) => {
+    if (modelsMissingClanId.length) {
+        return res.status(503).json({
+            success: false,
+            code: 'TENANT_BACKUP_NOT_READY',
+            message: 'Chức năng sao lưu/phục hồi đang tạm khóa để bảo vệ dữ liệu. Các mô hình dữ liệu chưa được phân vùng theo dòng họ: ' + modelsMissingClanId.join(', ') + '. Không có dữ liệu nào bị thay đổi.',
+            blocked_models: modelsMissingClanId
+        });
+    }
+    return next();
+});
 
 router.get('/stats', async (req, res) => {
     try {
@@ -248,7 +271,7 @@ router.post('/restore', async (req, res) => {
             }
         });
 
-        await BackupRecord.create({
+        await BackupRecord.create([{
             clanId: req.clan._id,
             checksum: backup.checksum,
             file_size: Buffer.byteLength(JSON.stringify(backup)),
@@ -256,7 +279,7 @@ router.post('/restore', async (req, res) => {
             created_by: String(req.user.id || ''),
             created_by_name: String(req.user.username || 'Không rõ'),
             action: 'restore'
-        });
+        }], { session });
         return res.json({
             success: true,
             message: 'Đã phục hồi dữ liệu riêng của dòng họ. Dữ liệu các dòng họ khác, tài khoản, membership và nhật ký kiểm toán được giữ nguyên.',
@@ -274,5 +297,5 @@ router.post('/restore', async (req, res) => {
     }
 });
 
-router._test = { validateBackup, checksum, encode, decode, collectionNames, restoreNames };
+router._test = { validateBackup, checksum, encode, decode, collectionNames, restoreNames, modelsMissingClanId, readEncodedObjectId };
 module.exports = router;
