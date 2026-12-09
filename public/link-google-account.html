@@ -3,29 +3,41 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Liên kết email Google</title>
 <style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#0f172a;color:#e5e7eb;font:16px system-ui,sans-serif}main{width:min(500px,100%);padding:28px;border:1px solid #334155;border-radius:18px;background:#172033}h1{font-size:22px;margin:0 0 12px}p{color:#aab8cc;line-height:1.6}label{display:block;margin:14px 0 6px}input{width:100%;padding:12px;border:1px solid #475569;border-radius:9px;background:#0f172a;color:white}button{margin-top:18px;border:0;border-radius:9px;padding:12px 16px;background:#16a34a;color:white;font-weight:700;cursor:pointer;width:100%}.error{color:#fca5a5}.success{color:#86efac}</style></head><body><main>
 <h1>Liên kết Google với tài khoản cũ</h1>
-<p>Chức năng này giữ nguyên mã tài khoản, vai trò và các dòng họ bạn đã tham gia. Hãy xác minh quyền sở hữu tài khoản cũ bằng mật khẩu trước khi gắn email Google.</p>
-<label for="email">Google email đã xác minh</label><input id="email" type="email" autocomplete="email" required>
+<p>Google đã xác minh email sau đây. Hãy nhập thông tin tài khoản cũ để giữ nguyên mã tài khoản, vai trò và các dòng họ bạn đã tham gia.</p>
+<p><strong id="google-email"></strong></p>
+<label for="username">Tên đăng nhập cũ</label><input id="username" type="text" autocomplete="username" required>
 <label for="password">Mật khẩu tài khoản cũ</label><input id="password" type="password" autocomplete="current-password" required>
 <button id="link">Liên kết tài khoản</button><p id="message" role="status"></p>
 </main><script>
-const token=localStorage.getItem('token');if(!token)location.href='/login.html';
 const params=new URLSearchParams(location.search);
 const googleSubject=params.get('google_subject')||'';
-if(!googleSubject){const box=document.getElementById('message');box.className='error';box.textContent='Trang này cần được mở từ bước xác thực Google. Hãy nhấn nút Liên kết Google ở trang đăng nhập.';document.getElementById('link').disabled=true;}
-document.getElementById('email').value=localStorage.getItem('userEmail')||'';
+const googleEmail=params.get('email')||'';
+const message=document.getElementById('message');
+document.getElementById('google-email').textContent=googleEmail||'Không có email';
+if(!googleSubject||!googleEmail){message.className='error';message.textContent='Thiếu dữ liệu xác thực từ Google. Hãy bắt đầu lại từ trang đăng nhập.';document.getElementById('link').disabled=true;}
 document.getElementById('link').onclick=async()=>{
- const button=document.getElementById('link'),message=document.getElementById('message');
- const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
+ const button=document.getElementById('link');
+ const username=document.getElementById('username').value.trim();
+ const password=document.getElementById('password').value;
  message.textContent='';message.className='';
+ if(!username||!password){message.className='error';message.textContent='Vui lòng nhập tên đăng nhập và mật khẩu cũ.';return;}
  button.disabled=true;button.textContent='Đang xác minh…';
  try{
-  const response=await fetch('/api/auth/google/link-identity',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({email,googleSubject:params.get('google_subject'),password})});
+  const loginResponse=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+  const loginData=await loginResponse.json().catch(()=>({}));
+  if(!loginResponse.ok||!loginData.token)throw new Error(loginData.message||'Không xác minh được tài khoản cũ.');
+  const response=await fetch('/api/auth/google/link-identity',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+loginData.token},body:JSON.stringify({email:googleEmail,googleSubject,password})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.success)throw new Error(data.message||'Không thể liên kết tài khoản.');
-  localStorage.setItem('userEmail',data.user.email);
+  localStorage.setItem('token',loginData.token);
+  localStorage.setItem('userRole',loginData.role||'viewer');
+  localStorage.setItem('inputBranch',loginData.user?.inputBranch||'');
+  localStorage.setItem('userName',loginData.username||username);
+  localStorage.setItem('userEmail',data.user.email||googleEmail);
+  localStorage.setItem('platformRole',loginData.platformRole||'user');
   message.className='success';message.textContent=data.message;
-  document.getElementById('password').value='';
- }catch(error){message.className='error';message.textContent=error.message||'Lỗi liên kết tài khoản.';}
+  setTimeout(()=>location.replace(loginData.landingPath||'/workspaces.html'),400);
+ }catch(error){message.className='error';message.textContent=error.message||'Không thể liên kết tài khoản.';}
  finally{button.disabled=false;button.textContent='Liên kết tài khoản';}
 };
 </script></body></html>
