@@ -4113,3 +4113,44 @@ body.dark-mode.login-page .login-oauth-error:not([hidden]){border-color:#71343d;
 @media(max-width:420px){.login-access{padding:82px 23px 22px}.login-mobile-brand{margin-bottom:48px}.login-access h2{font-size:28px}.login-intro{margin-bottom:28px}.login-access-footer{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.google-login{transition:none}}
 body.dark-mode.login-page .login-mobile-brand{color:#e6edf5}
+
+
+/* Login typography refinement: consistent Vietnamese glyphs and natural spacing */
+body.login-page,
+body.login-page button,
+body.login-page p,
+body.login-page small,
+body.login-page strong,
+body.login-page span {
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+.login-brand strong { letter-spacing: .08em; }
+.login-brand small { letter-spacing: .06em; }
+.login-version,
+.login-overline,
+.login-heading-kicker,
+.login-divider,
+.login-story-bottom span:last-child {
+  letter-spacing: .08em;
+}
+.login-story-main h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(44px, 4.7vw, 60px);
+  font-weight: 500;
+  letter-spacing: -.025em;
+  line-height: 1.02;
+  word-spacing: 0;
+}
+.login-story-main h1 em { letter-spacing: -.025em; }
+.login-story-main > p { font-size: 14px; line-height: 1.72; }
+.login-story-points b { font-size: 13px; letter-spacing: 0; }
+.login-story-points small { font-size: 12px; line-height: 1.5; }
+.login-story-bottom span:first-child { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0; }
+.login-access h2 { letter-spacing: -.025em; line-height: 1.2; }
+.login-intro { line-height: 1.55; }
+.login-account-help { line-height: 1.65; }
+@media (max-width: 820px) {
+  .login-mobile-brand { letter-spacing: .08em; }
+}
