@@ -298,7 +298,8 @@ router.post('/login', async (req, res) => {
             await user.save();
         }
 
-        const issued = issueLoginToken(user);
+        const legacyMembership = accessibleMemberships.length === 1 ? accessibleMemberships[0] : null;
+        const issued = issueLoginToken(user, legacyMembership);
         const isSuperAdmin = user.platformRole === 'super_admin';
         const memberships = isSuperAdmin ? [] : await ClanMembership.find({
             userId: user._id,
@@ -324,7 +325,9 @@ router.post('/login', async (req, res) => {
             platformRole: issued.platformRole,
             hasClanAccess: isSuperAdmin || accessibleMemberships.length > 0,
             needsClanAccess: !isSuperAdmin && accessibleMemberships.length === 0,
-            landingPath: isSuperAdmin ? '/platform.html' : (accessibleMemberships.length ? '/workspaces.html' : '/legacy-access.html')
+            landingPath: isSuperAdmin ? '/platform.html' : (accessibleMemberships.length ? '/workspaces.html' : '/legacy-access.html'),
+            legacyRole: issued.role,
+            legacyInputBranch: issued.inputBranch
         });
     } catch (error) {
         console.error('Legacy login failed:', error);
