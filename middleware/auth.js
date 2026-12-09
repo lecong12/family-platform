@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const JWT_SECRET = require('../utils/jwt-secret');
 const User = require('../models/User');
+const ClanMembership = require('../models/ClanMembership');
 const { getPermissions } = require('../utils/permissions');
 const { canViewGenealogy } = require('../utils/access-policy');
 const { requireClanContext } = require('./clan-context');
@@ -18,7 +19,10 @@ const auth = async (req, res, next) => {
         const user = await User.findById(decoded.id);
         if (!user) return res.status(401).json({ message: 'Tài khoản không còn tồn tại. Vui lòng đăng nhập lại.' });
         const permissions = getPermissions(user);
-        if (!canViewGenealogy(user)) return res.status(403).json({ message: 'Tài khoản này chưa được cấp quyền xem gia phả.' });
+        if (!canViewGenealogy(user)) {
+            const hasActiveMembership = await ClanMembership.exists({ userId: user._id, status: 'active' });
+            if (!hasActiveMembership) return res.status(403).json({ message: 'Tài khoản này chưa được cấp quyền xem gia phả.' });
+        }
         req.user = { id: String(user._id), username: user.username, platformRole: user.platformRole || 'user', ...permissions };
         return next();
     } catch (e) {
