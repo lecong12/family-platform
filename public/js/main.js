@@ -417,8 +417,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadContributionRequests();
     initializeGenealogyAssistant();
 
-    // Cập nhật tên và vai trò người dùng trên Header
-    if (document.querySelector('.user-name')) document.querySelector('.user-name').textContent = userName || 'User';
+    // Ưu tiên tên hiển thị trong hồ sơ; username Google chỉ là phương án dự phòng.
+    let accountDisplayName = '';
+    try {
+        const meResponse = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
+        const meData = await meResponse.json().catch(() => ({}));
+        if (meResponse.ok && meData.success) {
+            accountDisplayName = String(meData.user?.displayName || '').trim();
+            if (accountDisplayName) localStorage.setItem('displayName', accountDisplayName);
+            else localStorage.removeItem('displayName');
+        }
+    } catch (error) { console.warn('Không thể tải tên hiển thị tài khoản:', error); }
+    const headerName = accountDisplayName || localStorage.getItem('displayName') || userName || 'User';
+    if (document.querySelector('.user-name')) document.querySelector('.user-name').textContent = headerName;
+
+    const editAccountNameButton = document.getElementById('editAccountName');
+    if (editAccountNameButton) editAccountNameButton.addEventListener('click', async () => {
+        const currentName = document.querySelector('.user-name')?.textContent || '';
+        const proposedName = window.prompt('Nhập tên hiển thị muốn sử dụng:', currentName);
+        if (proposedName === null) return;
+        const displayName = proposedName.trim();
+        if (!displayName || displayName.length > 80) return alert('Tên hiển thị phải có từ 1 đến 80 ký tự.');
+        editAccountNameButton.disabled = true;
+        try {
+            const response = await fetch('/api/auth/me/display-name', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+                body: JSON.stringify({ displayName })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) throw new Error(result.message || 'Không thể cập nhật tên.');
+            localStorage.setItem('displayName', result.user.displayName);
+            const nameElement = document.querySelector('.user-name');
+            if (nameElement) nameElement.textContent = result.user.displayName;
+            alert('Đã cập nhật tên hiển thị.');
+        } catch (error) { alert(error.message || 'Không thể cập nhật tên hiển thị.'); }
+        finally { editAccountNameButton.disabled = false; }
+    });
     if (document.querySelector('.user-role')) {
         let roleText = 'Người xem';
         if (userRole === 'owner') roleText = 'Chủ sở hữu';

@@ -451,6 +451,24 @@ router.post('/google/link-identity', async (req, res) => {
 });
 
 // Return current memberships from the database, never trust a client-supplied clan list.
+// Người dùng tự cập nhật tên hiển thị; không thay đổi username, Google subject hoặc quyền truy cập.
+router.patch('/me/display-name', auth, async (req, res) => {
+    try {
+        const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim() : '';
+        if (!displayName || displayName.length > 80) return res.status(400).json({ success: false, message: 'Tên hiển thị phải có từ 1 đến 80 ký tự.' });
+        const user = await User.findByIdAndUpdate(req.user.id, { $set: { displayName } }, {
+            new: true, runValidators: true, select: '_id username email displayName avatarUrl'
+        }).lean();
+        if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
+        return res.json({ success: true, message: 'Đã cập nhật tên hiển thị.', user: {
+            id: String(user._id), username: user.username, email: user.email || '', displayName: user.displayName || ''
+        } });
+    } catch (error) {
+        console.error('Update account display name failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể cập nhật tên hiển thị.' });
+    }
+});
+
 router.get('/me', auth, async (req, res) => {
     try {
         const user = await User.findById(req.user.id).select('_id username email displayName avatarUrl platformRole').lean();
