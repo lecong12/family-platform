@@ -105,3 +105,27 @@ test('empty tenant database verification mode is explicit and refuses populated 
  assert.match(source,/if \(populated\.length\)/);
  assert.match(source,/await createTenantIndexes\(db\)/);
 });
+
+
+test('tenant bulk writes reject update pipelines that could rewrite tenant ownership',async()=>{
+ const schema=new mongoose.Schema({clanId:mongoose.Schema.Types.ObjectId});
+ schema.plugin(tenantPlugin);
+ const hook=schema.s.hooks._pres.get('bulkWrite').find(h=>h.fn.name==='tenantBulkWriteScope').fn;
+ const id=new mongoose.Types.ObjectId();
+ const operations=[{updateOne:{filter:{id:'7'},update:[{$set:{clanId:'another-clan'}}]}}];
+ await assert.rejects(
+  new Promise((resolve,reject)=>runWithClanContext(id,()=>hook.call({},error=>error?reject(error):resolve(),operations))),
+  error=>error.code==='TENANT_UPDATE_PIPELINE_BLOCKED'
+ );
+});
+
+test('tenant query and bulk-write hooks fail closed when clan context is missing',async()=>{
+ const schema=new mongoose.Schema({clanId:mongoose.Schema.Types.ObjectId});
+ schema.plugin(tenantPlugin);
+ const bulkHook=schema.s.hooks._pres.get('bulkWrite').find(h=>h.fn.name==='tenantBulkWriteScope').fn;
+ const operations=[{deleteOne:{filter:{id:'7'}}}];
+ await assert.rejects(
+  new Promise((resolve,reject)=>bulkHook.call({},error=>error?reject(error):resolve(),operations)),
+  error=>error.code==='TENANT_CONTEXT_REQUIRED'
+ );
+});

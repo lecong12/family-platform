@@ -113,6 +113,9 @@ function tenantPlugin(schema) {
                         if (spec.replacement.clanId && String(spec.replacement.clanId) !== String(clanId)) throw Object.assign(new Error('Thay thế chéo dòng họ bị từ chối.'), { status: 403, code: 'CROSS_CLAN_WRITE_BLOCKED' });
                         spec.replacement.clanId = clanId;
                     } else if (spec.update) {
+                        if (Array.isArray(spec.update)) {
+                            throw Object.assign(new Error('Không cho phép pipeline update trong bulkWrite tenant scope.'), { status: 403, code: 'TENANT_UPDATE_PIPELINE_BLOCKED' });
+                        }
                         assertNoClanOverride(spec.update, clanId);
                         spec.update.$setOnInsert = { ...(spec.update.$setOnInsert || {}), clanId };
                     }
