@@ -36,6 +36,12 @@ async function main(){
  const archives=db.collection('archive_items');await archives.createIndex({clanId:1,short_id:1},{unique:true,name:'clanId_1_short_id_1'});if((await archives.indexes()).some(x=>x.name==='short_id_1'))await archives.dropIndex('short_id_1');
  await db.collection('clan_book_contents').createIndex({clanId:1},{unique:true,sparse:true,name:'clanId_1_unique'});
  await db.collection('member_sequences').createIndex({clanId:1,_id:1},{unique:true,name:'clanId_1__id_1'});
- console.log('Đã gắn clanId theo manifest và tạo chỉ mục phân vùng.');
+ await db.collection('activities').createIndex({clanId:1,created_at:-1},{name:'clanId_1_created_at_-1'});
+ await db.collection('contributionrequests').createIndex({clanId:1,status:1,created_at:-1},{name:'clanId_1_status_1_created_at_-1'});
+ await db.collection('mapfeatures').createIndex({clanId:1,layer:1,province:1},{name:'clanId_1_layer_1_province_1'});
+ await db.collection('member_timeline_milestones').createIndex({clanId:1,member_id:1,year:1,sort_order:1},{name:'clanId_1_member_id_1_year_1_sort_order_1'});
+ await db.collection('posts').createIndex({clanId:1,is_pinned:-1,created_at:-1},{name:'clanId_1_is_pinned_-1_created_at_-1'});
+ await db.collection('member_audits').createIndex({clanId:1,created_at:-1,_id:-1},{name:'clanId_1_created_at_-1__id_-1'});
+ console.log('Đã gắn clanId theo manifest và tạo chỉ mục phân vùng cho các collection nghiệp vụ.');
 }
 main().catch(e=>{console.error('Tenant migration failed:',e.message);process.exitCode=1;}).finally(async()=>{if(mongoose.connection.readyState)await mongoose.disconnect();});
