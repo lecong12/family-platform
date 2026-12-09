@@ -31,6 +31,7 @@ const auth = async (req, res, next) => {
         req.user = {
             id: String(user._id),
             username: user.username,
+            platformRole: user.platformRole || 'user',
             ...permissions
         };
         next();

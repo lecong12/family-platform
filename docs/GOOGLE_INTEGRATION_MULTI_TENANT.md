@@ -43,7 +43,7 @@ Thư mục `APPSCRIPGIAPHA/` chứa một Apps Script dạng gắn với Google 
 - [x] Thêm quy tắc ignore `.clasp.json` để không commit Script ID riêng.
 - [x] Loại bỏ fallback MongoDB URI hard-code trong script dọn dữ liệu.
 - [x] Ghi nhận `GOOGLE_SHEET_ID` hiện chỉ là cấu hình chuyển tiếp cho code một bảng tính.
-- [ ] Tạo model cấu hình tích hợp Google Sheets theo từng Clan.
+- [x] Tạo model Clan với cấu hình Google Sheets riêng theo từng Clan (chưa bật đồng bộ trong API).
 - [ ] Refactor API import/export để nhận clan context đã xác thực và resolve spreadsheetId theo Clan.
 - [ ] Tạo Google Service Account riêng cho Family Platform và cấp quyền tối thiểu.
 - [ ] Tạo bảng tính thử nghiệm và Apps Script project mới; không kết nối dữ liệu Họ Lê Công.
