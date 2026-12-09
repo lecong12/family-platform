@@ -1,4 +1,5 @@
-// Tenant header: every genealogy API request carries the selected clan ID.
+// Tenant header: requests carry the selected clan ID. The server verifies
+// that it matches the clanId inside the signed, clan-scoped JWT.
 (function installClanRequestHeader() {
     const nativeFetch = window.fetch.bind(window);
     window.fetch = function (input, init = {}) {
@@ -23,22 +24,40 @@ async function ensureActiveClanWorkspace(token) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.success) throw new Error(data.message || 'Không thể xác định không gian dòng họ.');
     const clans = Array.isArray(data.clans) ? data.clans : [];
-    if (!clans.length) {
-        alert('Tài khoản chưa được cấp quyền vào dòng họ nào. Vui lòng liên hệ quản trị viên nền tảng.');
+    if (data.isSuperAdmin) {
+        window.location.href = '/platform.html';
         return false;
     }
+    if (!clans.length) {
+        window.location.href = '/pending-access.html';
+        return false;
+    }
+
     const activeId = localStorage.getItem('activeClanId');
     const active = clans.find(clan => String(clan._id) === String(activeId));
-    if (clans.length === 1) {
-        localStorage.setItem('activeClanId', String(clans[0]._id));
-        localStorage.setItem('activeClanName', clans[0].name || '');
-        return true;
-    }
-    if (!active) {
+    const target = active || (clans.length === 1 ? clans[0] : null);
+    if (!target) {
         window.location.href = '/workspaces.html';
         return false;
     }
-    localStorage.setItem('activeClanName', active.name || '');
+
+    // Do not trust localStorage for the tenant session. Request a new signed
+    // token for this exact clan, and replace the previous unscoped token.
+    const selected = await fetch('/api/platform/me/select-clan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ clanId: String(target._id) })
+    });
+    const session = await selected.json().catch(() => ({}));
+    if (!selected.ok || !session.success || !session.token) {
+        throw new Error(session.message || 'Không thể thiết lập phiên đăng nhập dòng họ.');
+    }
+
+    localStorage.setItem('token', session.token);
+    localStorage.setItem('activeClanId', String(target._id));
+    localStorage.setItem('activeClanName', target.name || '');
+    localStorage.setItem('userRole', session.role || 'viewer');
+    localStorage.setItem('inputBranch', session.inputBranch || '');
     return true;
 }
 
