@@ -21,10 +21,14 @@ const JWT_SECRET = require('../utils/jwt-secret');
 const VALID_ROLES = ['viewer', 'admin', 'owner'];
 const CLAN_ROLES = ['clan_owner', 'editor', 'viewer'];
 
+// OAuth credentials are deliberately isolated from GOOGLE_CLIENT_ID and
+// GOOGLE_CLIENT_SECRET, which may belong to other Google integrations in this app.
+// Mixing those credentials can send an unrelated OAuth client to Google and cause
+// the opaque 401 invalid_client error before the callback is reached.
 const getGoogleConfig = () => ({
-    clientId: process.env.GOOGLE_OAUTH_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '',
-    clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || '',
-    redirectUri: process.env.GOOGLE_OAUTH_REDIRECT_URI || ''
+    clientId: String(process.env.GOOGLE_OAUTH_CLIENT_ID || '').trim(),
+    clientSecret: String(process.env.GOOGLE_OAUTH_CLIENT_SECRET || '').trim(),
+    redirectUri: String(process.env.GOOGLE_OAUTH_REDIRECT_URI || '').trim()
 });
 
 const getCallbackUrl = req => {
@@ -34,6 +38,20 @@ const getCallbackUrl = req => {
     const forwardedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
     return forwardedHost ? forwardedProto + '://' + forwardedHost + '/api/auth/google/callback' : '';
 };
+
+// Safe deployment diagnostic: never returns the client secret or full client ID.
+// It lets an operator verify which OAuth client and callback URL this deployment uses.
+router.get('/google/config-status', (req, res) => {
+    const config = getGoogleConfig();
+    return res.json({
+        success: true,
+        clientIdConfigured: Boolean(config.clientId),
+        clientIdLength: config.clientId.length,
+        clientIdSuffix: config.clientId ? config.clientId.slice(-24) : '',
+        clientSecretConfigured: Boolean(config.clientSecret),
+        redirectUri: getCallbackUrl(req)
+    });
+});
 
 const googleJsonRequest = async (url, options) => {
     const response = await fetch(url, options);
