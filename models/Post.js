@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const PostSchema = new mongoose.Schema({
+    clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
     title: { type: String, required: true },
     content: { type: String, required: true },
     category: { type: String, default: 'news' },
@@ -19,4 +20,5 @@ const PostSchema = new mongoose.Schema({
     timestamps: false    // Tắt timestamps tự động để tránh tạo ra quá nhiều trường thời gian gây loạn
 });
 
+PostSchema.index({ clanId: 1, is_pinned: -1, created_at: -1 });
 module.exports = mongoose.models.Post || mongoose.model('Post', PostSchema);

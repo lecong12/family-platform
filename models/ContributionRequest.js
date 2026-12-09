@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const contributionRequestSchema = new mongoose.Schema({
+    clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
     request_type: {
         type: String,
         enum: ['edit', 'add', 'document', 'relationship'],
@@ -31,4 +32,5 @@ const contributionRequestSchema = new mongoose.Schema({
     timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
 });
 
+contributionRequestSchema.index({ clanId: 1, status: 1, created_at: -1 });
 module.exports = mongoose.models.ContributionRequest || mongoose.model('ContributionRequest', contributionRequestSchema);

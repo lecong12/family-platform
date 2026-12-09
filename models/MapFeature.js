@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const mapFeatureSchema = new mongoose.Schema({
+    clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
     layer: { type: String, enum: ['grave', 'heritage'], required: true, index: true },
     title: { type: String, required: true, trim: true, maxlength: 180 },
     category: { type: String, default: '', trim: true, maxlength: 80 },
@@ -18,5 +19,5 @@ const mapFeatureSchema = new mongoose.Schema({
     updated_by: { type: String, default: '' }
 }, { timestamps: true });
 
-mapFeatureSchema.index({ layer: 1, province: 1 });
+mapFeatureSchema.index({ clanId: 1, layer: 1, province: 1 });
 module.exports = mongoose.models.MapFeature || mongoose.model('MapFeature', mapFeatureSchema);

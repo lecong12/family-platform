@@ -7,6 +7,7 @@ const memberSnapshotSchema = new mongoose.Schema({
 }, { _id: false });
 
 const memberAuditSchema = new mongoose.Schema({
+    clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
     action_type: {
         type: String,
         enum: ['create', 'update', 'delete', 'restore'],
@@ -30,10 +31,10 @@ const memberAuditSchema = new mongoose.Schema({
     minimize: false
 });
 
-memberAuditSchema.index({ created_at: -1, _id: -1 });
-memberAuditSchema.index({ target_member_id: 1, created_at: -1 });
-memberAuditSchema.index({ 'snapshots.member_id': 1, created_at: -1 });
-memberAuditSchema.index({ actor_name: 1, created_at: -1 });
+memberAuditSchema.index({ clanId: 1, created_at: -1, _id: -1 });
+memberAuditSchema.index({ clanId: 1, target_member_id: 1, created_at: -1 });
+memberAuditSchema.index({ clanId: 1, 'snapshots.member_id': 1, created_at: -1 });
+memberAuditSchema.index({ clanId: 1, actor_name: 1, created_at: -1 });
 
 module.exports = mongoose.models.MemberAudit
     || mongoose.model('MemberAudit', memberAuditSchema);

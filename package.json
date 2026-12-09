@@ -10,7 +10,8 @@
     "build:pdf-exporters": "node scripts/build-pdf-exporters.mjs",
     "vercel-build": "npm run build",
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "migrate:tenant-data": "node scripts/migrate-tenant-data.js"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.3.1",

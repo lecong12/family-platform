@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const memberTimelineSchema = new mongoose.Schema({
+    clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
     member_id: { type: String, required: true, index: true },
     year: { type: Number, required: true, min: -3000, max: 9999 },
     title: { type: String, required: true, trim: true, maxlength: 200 },
@@ -10,7 +11,7 @@ const memberTimelineSchema = new mongoose.Schema({
     updated_by: { type: String, default: '' }
 }, { timestamps: true, collection: 'member_timeline_milestones' });
 
-memberTimelineSchema.index({ member_id: 1, year: 1, sort_order: 1 });
+memberTimelineSchema.index({ clanId: 1, member_id: 1, year: 1, sort_order: 1 });
 
 module.exports = mongoose.models.MemberTimeline
     || mongoose.model('MemberTimeline', memberTimelineSchema);

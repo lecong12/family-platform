@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 
 const archiveItemSchema = new mongoose.Schema({
-    short_id: { type: String, required: true, unique: true, uppercase: true, minlength: 4, maxlength: 4 },
+    clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
+    short_id: { type: String, required: true, uppercase: true, minlength: 4, maxlength: 4 },
     title: { type: String, required: true, trim: true, maxlength: 160 },
     description: { type: String, default: '', trim: true, maxlength: 3000 },
     category: {
@@ -24,5 +25,6 @@ const archiveItemSchema = new mongoose.Schema({
     updated_at: { type: Date, default: Date.now }
 }, { collection: 'archive_items', timestamps: false });
 
+archiveItemSchema.index({ clanId: 1, short_id: 1 }, { unique: true, partialFilterExpression: { clanId: { $type: 'objectId' } } });
 module.exports = mongoose.models.ArchiveItem
     || mongoose.model('ArchiveItem', archiveItemSchema);

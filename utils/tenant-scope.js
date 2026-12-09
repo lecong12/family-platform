@@ -1,0 +1,4 @@
+const mongoose=require('mongoose');
+function getClanId(value){const raw=value&&typeof value==='object'&&value._id?value._id:value;if(!raw||!mongoose.isValidObjectId(raw)){const e=new Error('Thiếu hoặc mã dòng họ không hợp lệ.');e.status=400;e.code='INVALID_CLAN_CONTEXT';throw e;}return new mongoose.Types.ObjectId(String(raw));}
+function tenantFilter(clan,filter={}){const clanId=getClanId(clan);if(!filter||typeof filter!=='object'||Array.isArray(filter))throw new TypeError('Điều kiện truy vấn không hợp lệ.');if(filter.clanId&&String(filter.clanId)!==String(clanId)){const e=new Error('Không được truy vấn dữ liệu ngoài phạm vi dòng họ hiện tại.');e.status=403;e.code='CROSS_CLAN_QUERY_BLOCKED';throw e;}return {...filter,clanId};}
+module.exports={getClanId,tenantFilter};

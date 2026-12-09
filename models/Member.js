@@ -2,7 +2,8 @@
 const mongoose = require('mongoose');
 
 const memberSchema = new mongoose.Schema({
-    id: { type: String, required: true, unique: true },
+    clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
+    id: { type: String, required: true },
     full_name: { type: String, required: true },
     other_names: { type: String, default: '' },
     gender: { type: String, enum: ['Nam', 'Nữ'], default: 'Nam' },
@@ -34,4 +35,5 @@ const memberSchema = new mongoose.Schema({
     image: { type: String, default: '' }    // Thêm ảnh đại diện
 });
 
-module.exports = mongoose.model('Member', memberSchema);
+memberSchema.index({ clanId: 1, id: 1 }, { unique: true, partialFilterExpression: { clanId: { $type: 'objectId' } } });
+module.exports = mongoose.models.Member || mongoose.model('Member', memberSchema);
