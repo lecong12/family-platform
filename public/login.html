@@ -74,8 +74,11 @@ function togglePasswordVisibility(){const input=document.getElementById('passwor
 async function handleGoogleLogin(){
  const button=document.getElementById('google-login'),label=document.getElementById('google-login-label'),error=document.getElementById('oauth-error');
  error.hidden=true;button.disabled=true;label.textContent='Đang chuyển tới Google…';
- try{const params=new URLSearchParams(location.search),next=params.get('next');const safeNext=next&&next.startsWith('/')&&!next.startsWith('//')&&!next.includes('\\')?next:'/workspaces.html';location.href='/api/auth/google?next='+encodeURIComponent(safeNext);}
- catch(e){error.textContent='Không thể bắt đầu đăng nhập Google. Vui lòng thử lại.';error.hidden=false;button.disabled=false;label.textContent='Tiếp tục với Google';}
+ try{
+  const params=new URLSearchParams(location.search),next=params.get('next');
+  const safeNext=next&&next.startsWith('/')&&!next.startsWith('//')&&!next.includes('\\')?next:'/workspaces.html';
+  location.href='/api/auth/google?next='+encodeURIComponent(safeNext);
+ }catch(e){error.textContent='Không thể bắt đầu đăng nhập Google. Vui lòng thử lại.';error.hidden=false;button.disabled=false;label.textContent='Tiếp tục với Google';}
 }
 async function handleLogin(){
  const username=document.getElementById('username').value,password=document.getElementById('password').value,error=document.getElementById('error-msg'),button=document.getElementById('loginSubmit');
