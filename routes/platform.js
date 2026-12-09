@@ -136,8 +136,8 @@ router.patch('/clans/:clanId/status', isSuperAdmin, async (req, res) => {
     }
 });
 
-// List/manage memberships for platform administrators.
-router.get('/clans/:clanId/memberships', isSuperAdmin, async (req, res) => {
+// List membership records for the platform administrator or the corresponding clan owner.
+router.get('/clans/:clanId/memberships', auth, isClanManager, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
         const memberships = await ClanMembership.find({ clanId: req.params.clanId })
