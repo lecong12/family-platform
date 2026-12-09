@@ -1367,7 +1367,7 @@ const exportToGoogleSheets = async (req, res) => {
         if (!google) return res.status(500).json({ message: "Server thiếu thư viện 'googleapis'." });
 
         // 1. Kiểm tra cấu hình môi trường
-        const SHEET_ID = process.env.GOOGLE_SHEET_ID;
+        const SHEET_ID = String(req.clan?.googleSheets?.spreadsheetId || '').trim();
         const CLIENT_EMAIL = process.env.GOOGLE_CLIENT_EMAIL;
         let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
         if (PRIVATE_KEY) {
@@ -1377,7 +1377,7 @@ const exportToGoogleSheets = async (req, res) => {
 
         if (!SHEET_ID || !CLIENT_EMAIL || !PRIVATE_KEY) {
             return res.status(500).json({ 
-                message: `Thiếu cấu hình: ${!SHEET_ID ? 'SHEET_ID ' : ''}${!CLIENT_EMAIL ? 'CLIENT_EMAIL ' : ''}${!PRIVATE_KEY ? 'PRIVATE_KEY' : ''}. Xem Terminal để biết chi tiết.` 
+                message: `Thiếu cấu hình: ${!SHEET_ID ? 'GOOGLE_SHEET_ID của dòng họ chưa được cấu hình ' : ''}${!CLIENT_EMAIL ? 'CLIENT_EMAIL ' : ''}${!PRIVATE_KEY ? 'PRIVATE_KEY' : ''}. Xem Terminal để biết chi tiết.` 
             });
         }
 
@@ -1663,7 +1663,7 @@ const importSheets = async (req, res) => {
         }
 
         if (!SHEET_ID || !CLIENT_EMAIL || !PRIVATE_KEY) {
-            return res.status(500).json({ message: 'Chưa cấu hình Google Credentials trong file .env' });
+            return res.status(500).json({ message: 'Dòng họ chưa cấu hình Google Sheets riêng hoặc máy chủ chưa cấu hình Google Credentials.' });
         }
 
         const auth = new google.auth.GoogleAuth({

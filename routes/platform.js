@@ -87,6 +87,35 @@ router.post('/clans', isSuperAdmin, async (req, res) => {
     }
 });
 
+
+router.patch('/clans/:clanId/google-sheets', isSuperAdmin, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) {
+            return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        }
+        const spreadsheetId = String(req.body.spreadsheetId || '').trim();
+        if (spreadsheetId && !/^[a-zA-Z0-9_-]{20,}$/.test(spreadsheetId)) {
+            return res.status(400).json({ success: false, message: 'Spreadsheet ID không hợp lệ.' });
+        }
+        const clan = await Clan.findByIdAndUpdate(req.params.clanId, {
+            $set: {
+                'googleSheets.spreadsheetId': spreadsheetId,
+                'googleSheets.enabled': Boolean(spreadsheetId),
+                'googleSheets.lastSyncStatus': 'idle',
+                'googleSheets.lastSyncMessage': ''
+            }
+        }, { new: true, runValidators: true });
+        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
+        return res.json({ success: true, googleSheets: {
+            enabled: Boolean(clan.googleSheets?.enabled),
+            spreadsheetId: clan.googleSheets?.spreadsheetId || ''
+        }});
+    } catch (error) {
+        console.error('Configure clan Google Sheets failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể cấu hình Google Sheets cho dòng họ.' });
+    }
+});
+
 router.patch('/clans/:clanId/status', isSuperAdmin, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.clanId)) {
