@@ -48,13 +48,16 @@ router.post('/login', async (req, res) => {
 
         // QUAN TRỌNG: Thêm 'role' vào payload của Token để middleware adminOnly hoạt động
         const { role, inputBranch } = permissions;
-        const token = jwt.sign({ username: user.username, id: user._id, role, inputBranch }, JWT_SECRET, { expiresIn: '30d' });
+        const platformRole = user.platformRole || 'user';
+        const token = jwt.sign({ username: user.username, id: user._id, role, inputBranch, platformRole }, JWT_SECRET, { expiresIn: '30d' });
         res.json({
             message: 'Đăng nhập thành công',
             token,
             role,
             username: user.username,
-            user: { id: user._id, username: user.username, role, inputBranch }
+            user: { id: user._id, username: user.username, role, inputBranch, platformRole },
+            platformRole,
+            landingPath: platformRole === 'super_admin' ? '/platform.html' : '/'
         });
     } catch (err) {
         console.error(err);

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản trị nền tảng gia phả</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#172338;--line:#30415b;--gold:#e6aa45;--muted:#aab8cc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef3fa;font:15px system-ui, sans-serif}
+header{padding:22px 5vw;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+main{max-width:1180px;margin:34px auto;padding:0 20px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+h1{margin:0;color:var(--gold)}p{color:var(--muted)}button{border:0;border-radius:9px;padding:11px 16px;background:var(--gold);color:#1b2433;font-weight:700;cursor:pointer}
+button.secondary{background:#293951;color:#eef3fa}button.danger{background:#7f3038;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:24px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.card h3{margin:0 0 8px}.meta{color:var(--muted);font-size:13px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-card{max-width:700px}input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#0e192b;color:white}textarea{grid-column:1/-1;min-height:75px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.empty{padding:30px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+#message{margin:15px 0;color:var(--gold)}@media(max-width:600px){form{grid-template-columns:1fr}textarea{grid-column:auto}}
+</style></head>
+<body>
+<header><div><strong>GIA PHẢ SỐ</strong><div class="meta">Trung tâm quản trị nền tảng đa dòng họ</div></div><div><span id="who"></span> <button class="secondary" id="logout">Đăng xuất</button></div></header>
+<main>
+<div class="top"><div><h1>Quản lý dòng họ</h1><p>Tạo và quản lý các không gian gia phả độc lập.</p></div><button id="reload">Làm mới</button></div>
+<div id="message" role="status"></div>
+<section class="card form-card"><h3>Tạo dòng họ mới</h3><form id="create-form">
+<input id="clan-name" required maxlength="160" placeholder="Tên dòng họ">
+<input id="clan-slug" placeholder="Mã định danh (tự tạo nếu bỏ trống)">
+<textarea id="clan-description" placeholder="Giới thiệu ngắn về dòng họ"></textarea>
+<div class="actions" style="grid-column:1/-1"><button type="submit">Tạo dòng họ</button></div>
+</form></section>
+<div id="clans" class="grid"><div class="empty">Đang tải dữ liệu...</div></div>
+</main>
+<script>
+const token=localStorage.getItem('token');
+const message=document.getElementById('message');
+document.getElementById('who').textContent=localStorage.getItem('userName')||'';
+if(!token){location.href='/login.html'}
+async function api(path,options={}){const response=await fetch('/api/platform'+path,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'Yêu cầu không thành công');return data}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function load(){try{const data=await api('/clans');const root=document.getElementById('clans');if(!data.clans.length){root.innerHTML='<div class="empty">Chưa có dòng họ nào. Hãy tạo dòng họ đầu tiên.</div>';return}root.innerHTML=data.clans.map(c=>'<article class="card"><h3>'+escapeHtml(c.name)+'</h3><div class="meta">Mã: '+escapeHtml(c.slug)+'</div><p>'+escapeHtml(c.description||'Chưa có mô tả')+'</p><div class="meta">Trạng thái: '+escapeHtml(c.status)+' · Tài khoản được cấp quyền: '+(c.activeMemberships||0)+'</div><div class="actions"><button class="secondary" data-members="'+c._id+'">Tài khoản dòng họ</button><button class="'+(c.status==='active'?'danger':'')+'" data-status="'+c._id+'" data-next="'+(c.status==='active'?'suspended':'active')+'">'+(c.status==='active'?'Tạm khóa':'Kích hoạt')+'</button></div><div id="members-'+c._id+'"></div></article>').join('');}catch(e){message.textContent=e.message}}
+document.getElementById('create-form').addEventListener('submit',async e=>{e.preventDefault();try{const data=await api('/clans',{method:'POST',body:JSON.stringify({name:document.getElementById('clan-name').value,slug:document.getElementById('clan-slug').value,description:document.getElementById('clan-description').value})});message.textContent='Đã tạo dòng họ '+data.clan.name; e.target.reset();await load()}catch(err){message.textContent=err.message}});
+document.getElementById('clans').addEventListener('click',async e=>{const status=e.target.closest('[data-status]');const member=e.target.closest('[data-members]');try{if(status){await api('/clans/'+status.dataset.status+'/status',{method:'PATCH',body:JSON.stringify({status:status.dataset.next})});await load()}if(member){const id=member.dataset.members;const box=document.getElementById('members-'+id);box.innerHTML='<p class="meta">Đang tải...</p>';const data=await api('/clans/'+id+'/memberships');box.innerHTML='<div class="meta">'+data.memberships.map(m=>escapeHtml(m.userId?.username||'Tài khoản đã xóa')+' — '+escapeHtml(m.role)+' ('+escapeHtml(m.status)+')').join('<br>')+'</div><form data-add="'+id+'" style="margin-top:12px"><input name="username" required placeholder="Tên đăng nhập đã tạo"><select name="role"><option value="viewer">Người xem</option><option value="editor">Biên tập viên</option><option value="clan_owner">Chủ dòng họ</option></select><button type="submit">Cấp quyền</button></form>'}}catch(err){message.textContent=err.message}});
+document.getElementById('clans').addEventListener('submit',async e=>{const form=e.target.closest('[data-add]');if(!form)return;e.preventDefault();try{await api('/clans/'+form.dataset.add+'/memberships',{method:'POST',body:JSON.stringify({username:form.username.value,role:form.role.value})});message.textContent='Đã cấp quyền thành viên.';form.reset()}catch(err){message.textContent=err.message}});
+document.getElementById('reload').onclick=load;document.getElementById('logout').onclick=()=>{['token','userRole','userName','inputBranch'].forEach(k=>localStorage.removeItem(k));location.href='/login.html'};load();
+</script></body></html>
