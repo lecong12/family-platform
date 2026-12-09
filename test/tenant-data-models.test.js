@@ -1,6 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const mongoose=require('mongoose');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
 const {getClanId,tenantFilter,tenantPlugin}=require('../utils/tenant-scope');
 
 test('tenant plugin installs query, write, aggregate and bulk-write guards',()=>{
@@ -32,3 +35,4 @@ test('all tenant models define clanId and compound unique identity indexes',()=>
  assert.ok(Member.schema.indexes().some(([keys,opts])=>keys.clanId===1&&keys.id===1&&opts.unique));
  assert.ok(Archive.schema.indexes().some(([keys,opts])=>keys.clanId===1&&keys.short_id===1&&opts.unique));
 });
+\ntest('tenant ownership migration script parses without running against a database',()=>{\n const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');\n assert.doesNotThrow(()=>new vm.Script(source,{filename:'migrate-tenant-data.js'}));\n});\n

@@ -24,14 +24,14 @@ async function main(){
  }
  if(failed)throw Error('Có bản ghi chưa rõ chủ sở hữu hoặc xung đột mã. Không thay đổi dữ liệu.');
  if(!opt.apply){console.log('DRY RUN: dữ liệu chưa thay đổi.');return;}
- const session=await mongoose.startSession();try{await session.withTransaction(async()=>{for(const p of plans)for(const row of p.assigned.filter(x=>!x.existing)) {
+ const session=await mongoose.startSession();try{await session.withTransaction(async()=>{for(const p of plans)for(const row of p.assigned) {
   if(p.name==='member_sequences' && typeof row.id==='string') {
    const legacy=await db.collection(p.name).findOne({_id:row.id},{session});
    if(legacy){await db.collection(p.name).deleteOne({_id:row.id},{session});delete legacy._id;legacy.key=row.id;legacy._id=new mongoose.Types.ObjectId();legacy.clanId=new mongoose.Types.ObjectId(row.clanId);await db.collection(p.name).insertOne(legacy,{session});}
   } else if(p.name==='clan_book_contents' && row.id==='main') {
    const legacy=await db.collection(p.name).findOne({_id:'main'},{session});
    if(legacy){await db.collection(p.name).deleteOne({_id:'main'},{session});delete legacy._id;legacy._id=new mongoose.Types.ObjectId();legacy.clanId=new mongoose.Types.ObjectId(row.clanId);await db.collection(p.name).insertOne(legacy,{session});}
-  } else {
+  } else if(!row.existing) {
    await db.collection(p.name).updateOne({_id:row.id,$or:[{clanId:{$exists:false}},{clanId:null}]},{$set:{clanId:new mongoose.Types.ObjectId(row.clanId)}},{session});
   }
  }});}finally{await session.endSession();}
