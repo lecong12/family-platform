@@ -25,20 +25,17 @@ document.getElementById('link').onclick=async()=>{
  if(!username||!password){message.className='error';message.textContent='Vui lòng nhập tên đăng nhập và mật khẩu cũ.';return;}
  button.disabled=true;button.textContent='Đang xác minh…';
  try{
-  const loginResponse=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
-  const loginData=await loginResponse.json().catch(()=>({}));
-  if(!loginResponse.ok||!loginData.token)throw new Error(loginData.message||'Không xác minh được tài khoản cũ.');
-  const response=await fetch('/api/auth/google/link-identity',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+loginData.token},body:JSON.stringify({code:linkCode,password})});
+  const response=await fetch('/api/auth/google/link-identity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:linkCode,username,password})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.success)throw new Error(data.message||'Không thể liên kết tài khoản.');
-  localStorage.setItem('token',loginData.token);
-  localStorage.setItem('userRole',loginData.role||'viewer');
-  localStorage.setItem('inputBranch',loginData.user?.inputBranch||'');
-  localStorage.setItem('userName',loginData.username||username);
-  localStorage.setItem('userEmail',data.user.email||googleEmail);
-  localStorage.setItem('platformRole',loginData.platformRole||'user');
+  localStorage.setItem('token',data.token);
+  localStorage.setItem('userRole',data.role||'viewer');
+  localStorage.setItem('inputBranch',data.inputBranch||'');
+  localStorage.setItem('userName',data.user?.username||username);
+  localStorage.setItem('userEmail',data.user?.email||googleEmail);
+  localStorage.setItem('platformRole',data.platformRole||'user');
   message.className='success';message.textContent=data.message+' Đang chuyển về trang tài khoản…';
-  setTimeout(()=>location.replace(loginData.landingPath||'/legacy-access.html'),500);
+  setTimeout(()=>location.replace(data.landingPath||'/legacy-access.html'),500);
  }catch(error){message.className='error';message.textContent=error.message||'Không thể liên kết tài khoản.';}
  finally{button.disabled=false;button.textContent='Liên kết tài khoản';}
 };
