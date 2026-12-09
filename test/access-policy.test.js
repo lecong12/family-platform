@@ -14,3 +14,7 @@ test('preserves admin and owner access while requiring database role data', () =
     assert.equal(canViewGenealogy({ role: 'owner' }), true);
     assert.equal(canViewGenealogy({}), false);
 });
+
+test('allows platform super administrators to reach platform-scoped endpoints', () => {
+    assert.equal(canViewGenealogy({ platformRole: 'super_admin', role: 'viewer' }), true);
+});
