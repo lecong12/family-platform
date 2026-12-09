@@ -41,13 +41,7 @@
 | Frontend | HTML, CSS, JavaScript trong `public/` |
 | Giao diện | Tabler |
 | Đồ họa | D3 và các bộ hiển thị phả đồ |
-| PDF | `@react-pdf/renderer`, esbuild |
-| Tệp ti
-ew
-
-- Node.js 18 trở lên
-- npm
-- MongoDB local c MongoDB Atlas
+| PDF | 
 - Git
 
 ### Chạy local
