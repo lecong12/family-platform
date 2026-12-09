@@ -67,7 +67,7 @@ test('all tenant models define clanId and compound unique identity indexes',()=>
 test('tenant workspace browser scripts parse cleanly',()=>{
  const main=fs.readFileSync(path.join(__dirname,'../public/js/main.js'),'utf8');
  assert.doesNotThrow(()=>new vm.Script(main,{filename:'public/js/main.js'}));
- for(const file of ['../public/platform.html','../public/workspaces.html','../public/login.html','../public/auth/callback.html','../public/pending-access.html']){
+ for(const file of ['../public/platform.html','../public/workspaces.html','../public/login.html','../public/auth/callback.html','../public/pending-access.html','../public/legacy-access.html','../public/link-google-account.html']){
   const html=fs.readFileSync(path.join(__dirname,file),'utf8');
   const scriptStart=html.indexOf('<script>');
   const scriptEnd=html.lastIndexOf('</script>');
