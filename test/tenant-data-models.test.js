@@ -39,4 +39,4 @@ test('all tenant models define clanId and compound unique identity indexes',()=>
 test('tenant ownership migration script parses without running against a database',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'migrate-tenant-data.js'}));
-});\n
+});
