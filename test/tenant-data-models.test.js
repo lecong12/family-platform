@@ -4,7 +4,7 @@ const mongoose=require('mongoose');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const {getClanId,tenantFilter,tenantPlugin}=require('../utils/tenant-scope');
+const {getClanId,tenantFilter,tenantPlugin,runWithClanContext}=require('../utils/tenant-scope');
 
 test('tenant plugin installs query, write, aggregate and bulk-write guards',()=>{
  const schema=new mongoose.Schema({clanId:mongoose.Schema.Types.ObjectId});
@@ -12,7 +12,33 @@ test('tenant plugin installs query, write, aggregate and bulk-write guards',()=>
  for(const hook of ['find','findOne','updateOne','deleteMany','aggregate','save','insertMany','bulkWrite'])
   assert.equal(schema.s.hooks.hasHooks(hook),true,hook);
 });
-test('tenantFilter pins every query to the active clan',()=>{
+
+test('tenant query hook adds the active clan to reads and writes',()=>{
+ const schema=new mongoose.Schema({clanId:mongoose.Schema.Types.ObjectId});
+ schema.plugin(tenantPlugin);
+ const Model=mongoose.model('TenantScopeHookTest',schema);
+ const findHook=schema.s.hooks._pres.get('find').find(h=>h.fn.name==='tenantQueryScope').fn;
+ const updateHook=schema.s.hooks._pres.get('updateOne').find(h=>h.fn.name==='tenantQueryScope').fn;
+ const id=new mongoose.Types.ObjectId();
+ const read=Model.find({status:'open'});
+ runWithClanContext(id,()=>findHook.call(read));
+ assert.equal(String(read.getFilter().clanId),String(id));
+ const write=Model.updateOne({code:'A'},{$set:{value:1}});
+ runWithClanContext(id,()=>updateHook.call(write));
+ assert.equal(String(write.getFilter().clanId),String(id));
+ assert.throws(()=>findHook.call(Model.find({})),error=>error.code==='TENANT_CONTEXT_REQUIRED');
+});
+test('tenant bulk writes cannot cross clan boundaries',async()=>{
+ const schema=new mongoose.Schema({clanId:mongoose.Schema.Types.ObjectId});
+ schema.plugin(tenantPlugin);
+ const hook=schema.s.hooks._pres.get('bulkWrite').find(h=>h.fn.name==='tenantBulkWriteScope').fn;
+ const id=new mongoose.Types.ObjectId();
+ const operations=[{updateOne:{filter:{id:'7'},update:{$set:{value:2}}}}];
+ await new Promise((resolve,reject)=>runWithClanContext(id,()=>hook.call({},error=>error?reject(error):resolve(),operations)));
+ assert.equal(String(operations[0].updateOne.filter.clanId),String(id));
+ assert.throws(()=>tenantFilter(id,{clanId:new mongoose.Types.ObjectId()}),error=>error.code==='CROSS_CLAN_QUERY_BLOCKED');
+});
+\ntest('tenantFilter pins every query to the active clan',()=>{
  const id=new mongoose.Types.ObjectId();
  assert.deepEqual(tenantFilter(id,{status:'pending'}),{status:'pending',clanId:id});
 });
