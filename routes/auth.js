@@ -86,12 +86,10 @@ router.post('/register', (req, res) => {
 router.get('/google', (req, res) => {
     const { clientId } = getGoogleConfig();
     const redirectUri = getCallbackUrl(req);
+    // Keep the existing username/password login usable until OAuth credentials
+    // are configured on the deployment. Do not break the whole login page.
     if (!clientId || !getGoogleConfig().clientSecret || !redirectUri) {
-        return res.status(503).json({
-            success: false,
-            code: 'GOOGLE_OAUTH_NOT_CONFIGURED',
-            message: 'Đăng nhập Google chưa được cấu hình trên máy chủ.'
-        });
+        return res.redirect('/login.html?oauth_error=not_configured');
     }
 
     const state = createSignedState({
