@@ -91,9 +91,11 @@ router.post('/me/select-clan', async (req, res) => {
 
         const permissions = require('../utils/permissions').getPermissions(user);
         const isSuperAdmin = user.platformRole === 'super_admin';
+        const legacyPermissions = require('../utils/permissions').getPermissions(user);
         const role = isSuperAdmin ? 'owner' : (
             membership.role === 'clan_owner' ? 'owner' :
-            membership.role === 'editor' ? 'admin' : 'viewer'
+            membership.role === 'editor' ? 'admin' :
+            membership.role === 'viewer' ? legacyPermissions.role : 'viewer'
         );
         const inputBranch = isSuperAdmin ? null : (membership.inputBranch || null);
         const token = require('jsonwebtoken').sign({
