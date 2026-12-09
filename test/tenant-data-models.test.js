@@ -81,7 +81,7 @@ test('tenant migration covers every scoped collection and required compound inde
  const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
  for(const collection of ['activities','members','archive_items','clan_book_contents','contributionrequests','mapfeatures','member_sequences','member_timeline_milestones','posts','member_audits'])
   assert.ok(source.includes("'" + collection + "'"),'missing migration collection '+collection);
- const compact=source.replace(/\\s+/g,'');
+ const compact=source.replace(/\s+/g,'');
  for(const index of ["{clanId:1,id:1}","{clanId:1,short_id:1}","{clanId:1,key:1}","{clanId:1,member_id:1,year:1,sort_order:1}"])
   assert.ok(compact.includes(index),'missing tenant index '+index);
 });
