@@ -1,3 +1,4 @@
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-jwt-secret-32-characters-minimum';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
