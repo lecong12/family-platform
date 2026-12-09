@@ -119,14 +119,7 @@ try {
 }
 
 // --- Activity Model & Helper ---
-const ActivitySchema = new mongoose.Schema({
-    actor_name: String,
-    actor_role: String,
-    action_type: { type: String, enum: ['create', 'update', 'delete'] },
-    description: String,
-    created_at: { type: Date, default: Date.now }
-});
-const Activity = mongoose.models.Activity || mongoose.model('Activity', ActivitySchema);
+const Activity = require('../models/Activity');
 const VisitCounterSchema = new mongoose.Schema({
     _id: { type: String, default: 'site' },
     count: { type: Number, default: 0 }
@@ -305,7 +298,7 @@ const adminOnly = (req, res, next) => {
 
 router.get('/clan-book-content', tenantAuth, async (req, res) => {
     try {
-        const savedContent = await ClanBookContent.findById('main')
+        const savedContent = await ClanBookContent.findOne({})
             .populate('updated_by', 'username')
             .lean();
         const content = emptyClanBookContent();
@@ -333,8 +326,8 @@ router.put('/clan-book-content', tenantAuth, adminOnly, async (req, res) => {
     }
 
     try {
-        const savedContent = await ClanBookContent.findByIdAndUpdate(
-            'main',
+        const savedContent = await ClanBookContent.findOneAndUpdate(
+            {},
             {
                 $set: {
                     ...content,

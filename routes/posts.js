@@ -39,7 +39,7 @@ const serializePost = post => {
 const migrateLegacyPostImages = async post => {
     let changed = false;
     const uploadLegacyImage = dataUrl => cloudinary.uploader.upload(dataUrl, {
-        folder: 'family-app/posts',
+        folder: `family-platform/${post.clanId ? String(post.clanId) : 'unassigned'}/posts`,
         resource_type: 'image',
         transformation: [{ width: 1024, height: 1024, crop: 'limit' }]
     });
@@ -71,14 +71,7 @@ const migrateLegacyPostImages = async post => {
 };
 
 // --- Activity Model & Helper (Thêm để ghi log) ---
-const ActivitySchema = new mongoose.Schema({
-    actor_name: String,
-    actor_role: String,
-    action_type: { type: String, enum: ['create', 'update', 'delete'] },
-    description: String,
-    created_at: { type: Date, default: Date.now }
-});
-const Activity = mongoose.models.Activity || mongoose.model('Activity', ActivitySchema);
+const Activity = require('../models/Activity');
 
 async function logToDB(req, type, description) {
     try {

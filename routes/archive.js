@@ -85,7 +85,7 @@ function uploadToCloudinary(file, fileType) {
     const publicId = crypto.randomUUID();
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream({
-            folder: 'family-app/archive',
+            folder: `family-platform/${req.clan.slug}/archive`,
             public_id: publicId,
             resource_type: resourceType,
             overwrite: false,

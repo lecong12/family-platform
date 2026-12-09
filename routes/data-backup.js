@@ -6,6 +6,7 @@ const { requireClanRole } = require('../middleware/clan-context');
 
 const router = express.Router();
 const tenantModels = [
+    require('../models/Activity'),
     require('../models/Member'),
     require('../models/ArchiveItem'),
     require('../models/ClanBookContent'),

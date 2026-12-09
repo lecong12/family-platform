@@ -3,7 +3,7 @@
 // Explicit ownership only. Never infer a legacy record's clan.
 // Mapping JSON: { "<collection>": { "<document _id>": "<Clan ObjectId>" } }
 const fs=require('node:fs');const path=require('node:path');const mongoose=require('mongoose');
-const collections=['members','archive_items','clan_book_contents','contributionrequests','mapfeatures','member_sequences','member_timeline_milestones','posts','member_audits'];
+const collections=['activities','members','archive_items','clan_book_contents','contributionrequests','mapfeatures','member_sequences','member_timeline_milestones','posts','member_audits'];
 function parse(argv){const o={apply:false,mapping:''};for(let i=0;i<argv.length;i++){if(argv[i]==='--apply')o.apply=true;else if(argv[i]==='--mapping')o.mapping=argv[++i]||'';}return o;}
 async function main(){
  const opt=parse(process.argv.slice(2));if(!opt.mapping)throw Error('Cần --mapping <file.json>; mặc định chỉ kiểm tra. Thêm --apply để ghi dữ liệu.');
