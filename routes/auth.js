@@ -299,7 +299,7 @@ router.post('/google/exchange', async (req, res) => {
             },
             hasClanAccess: isSuperAdmin || accessibleMemberships.length > 0,
             needsClanAccess: !isSuperAdmin && accessibleMemberships.length === 0,
-            landingPath: isSuperAdmin ? '/platform.html' : '/workspaces.html'
+            landingPath: '/workspaces.html'
         });
     } catch (error) {
         console.error('Google login code exchange failed:', error);
@@ -385,8 +385,7 @@ router.post('/google/link-identity', async (req, res) => {
             role: issued.role,
             inputBranch: issued.inputBranch,
             platformRole: issued.platformRole,
-            landingPath: linked.platformRole === 'super_admin' ? '/platform.html'
-                : accessibleMemberships.length ? '/workspaces.html' : '/legacy-access.html',
+            landingPath: accessibleMemberships.length || linked.platformRole === 'super_admin' ? '/workspaces.html' : '/legacy-access.html',
             user: { id: String(linked._id), username: linked.username, email: linked.email }
         });
     } catch (error) {

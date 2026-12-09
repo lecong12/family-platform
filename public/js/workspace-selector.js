@@ -67,7 +67,6 @@
   const response=await fetch('/api/platform/me/clans',{headers:{Authorization:'Bearer '+token}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.success)throw Error(data.message||'Không thể tải danh sách dòng họ.');
-  if(data.isSuperAdmin){location.replace('/platform.html');return;}
   const clans=Array.isArray(data.clans)?data.clans:[];
   if(!clans.length){
    heading.textContent='Bạn chưa tham gia dòng họ nào';

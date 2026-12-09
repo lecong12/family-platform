@@ -69,3 +69,13 @@ test('first-time workspace users can bootstrap a clan without opening tenant API
     assert.match(selector, /createCard\.hidden=false/);
     assert.match(selector, /Tạo dòng họ và truy cập/);
 });
+
+test('super admins enter workspace selection after login instead of the platform management page', () => {
+    const auth = fs.readFileSync(path.join(__dirname, '../routes/auth.js'), 'utf8');
+    const selector = fs.readFileSync(path.join(__dirname, '../public/js/workspace-selector.js'), 'utf8');
+    assert.match(auth, /landingPath: '\/workspaces\.html'/);
+    assert.doesNotMatch(auth, /landingPath: isSuperAdmin \? '\/platform\.html'/);
+    assert.doesNotMatch(selector, /if\(data\.isSuperAdmin\)\{location\.replace\('\/platform\.html'\);return;\}/);
+    assert.match(selector, /if\(clans\.length===1\)/);
+    assert.match(selector, /\/api\/platform\/me\/select-clan/);
+});
