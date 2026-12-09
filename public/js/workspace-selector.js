@@ -86,4 +86,30 @@
   if(!list.children.length)list.textContent='';
   error.textContent=e.message||'Đã xảy ra lỗi khi xác định không gian.';
  }
+
+ createForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const name=document.getElementById('clan-name').value.trim();
+  const description=document.getElementById('clan-description').value.trim();
+  if(!name){error.textContent='Vui lòng nhập tên dòng họ.';return;}
+  createButton.disabled=true;
+  createButton.textContent='Đang tạo dòng họ…';
+  error.textContent='';
+  try{
+   const response=await fetch('/api/platform/me/clans',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({name,description})
+   });
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||!result.success||!result.token||!result.clan){
+    throw Error(result.message||'Không thể tạo dòng họ.');
+   }
+   saveSession({token:result.token,role:result.role||'owner',inputBranch:result.inputBranch||''},result.clan);
+  }catch(e){
+   error.textContent=e.message||'Không thể tạo dòng họ.';
+   createButton.disabled=false;
+   createButton.textContent='Tạo dòng họ và truy cập';
+  }
+ });
 })();
