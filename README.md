@@ -10,10 +10,7 @@
 ### Tin tức và tư liệ
 =======
 ### Tin tức và tư liệu 
-- Đăng tin tức và quản lý sự kiện dòng họ.
-- Lưu trữ hình ảnh, văn bản, PDF và video.
-- Gắn thông tin mô tả cho từng tư liệu.
-
+- Đăng tin tức và q
 ### Nhập, xuất và đồng bộ.ou
 
 - Nhập và xuất dữ liệu CSV, Excel và GEDCOM.
