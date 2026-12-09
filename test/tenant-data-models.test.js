@@ -38,7 +38,8 @@ test('tenant bulk writes cannot cross clan boundaries',async()=>{
  assert.equal(String(operations[0].updateOne.filter.clanId),String(id));
  assert.throws(()=>tenantFilter(id,{clanId:new mongoose.Types.ObjectId()}),error=>error.code==='CROSS_CLAN_QUERY_BLOCKED');
 });
-\ntest('tenantFilter pins every query to the active clan',()=>{
+
+test('tenantFilter pins every query to the active clan',()=>{
  const id=new mongoose.Types.ObjectId();
  assert.deepEqual(tenantFilter(id,{status:'pending'}),{status:'pending',clanId:id});
 });
