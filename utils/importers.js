@@ -212,26 +212,64 @@ function parseGedcom(content) {
     }
     return { members, relationshipIds: [...relationshipIds] };
 }
-const importGedcom = async filePath => {
+const buildGedcomBulkOperations = (members, clanId) => {
+    if (!mongoose.isValidObjectId(clanId)) {
+        throw new Error('Thiếu hoặc mã dòng họ không hợp lệ khi nhập GEDCOM.');
+    }
+    const scopedClanId = new mongoose.Types.ObjectId(String(clanId));
+    return members.map(member => ({
+        updateOne: {
+            // Scope the match itself so an import can never update another tenant.
+            filter: { id: member.id, clanId: scopedClanId },
+            update: {
+                $set: member,
+                // Explicitly persist tenant ownership; do not depend on bulkWrite middleware.
+                $setOnInsert: { clanId: scopedClanId }
+            },
+            upsert: true
+        }
+    }));
+};
+
+const importGedcom = async (filePath, options = {}) => {
+    const clanId = options.clanId;
+    if (!mongoose.isValidObjectId(clanId)) {
+        throw new Error('Không xác định được dòng họ đích. Dữ liệu GEDCOM chưa được ghi.');
+    }
+    const scopedClanId = new mongoose.Types.ObjectId(String(clanId));
     const parsed = parseGedcom(fs.readFileSync(filePath, 'utf8'));
     const incomingIds = new Set(parsed.members.map(member => member.id));
     const externalIds = parsed.relationshipIds.filter(id => !incomingIds.has(id));
     if (externalIds.length) {
-        const existing = await Member.find({ id: { $in: externalIds } }).select('id').lean();
+        const existing = await Member.find({ id: { $in: externalIds }, clanId: scopedClanId }).select('id').lean();
         const existingIds = new Set(existing.map(member => String(member.id)));
         const missing = externalIds.filter(id => !existingIds.has(id));
         if (missing.length) throw new Error('GEDCOM có ' + missing.length + ' liên kết cha/mẹ/vợ/chồng không tìm thấy trong tệp hoặc dòng họ hiện tại. Ví dụ: ' + missing.slice(0, 5).join(', '));
     }
-    const operations = parsed.members.map(member => ({ updateOne: { filter: { id: member.id }, update: { $set: member }, upsert: true } }));
+    const operations = buildGedcomBulkOperations(parsed.members, scopedClanId);
     const session = await mongoose.startSession();
     let result;
-    try { await session.withTransaction(async () => { result = await Member.bulkWrite(operations, { ordered: true, session }); }); }
-    finally { await session.endSession(); }
+    try {
+        await session.withTransaction(async () => {
+            result = await Member.bulkWrite(operations, { ordered: true, session });
+            const persisted = await Member.countDocuments({
+                clanId: scopedClanId,
+                id: { $in: [...incomingIds] }
+            }).session(session);
+            if (persisted !== parsed.members.length) {
+                throw new Error('Đã ghi GEDCOM nhưng kiểm tra lại số bản ghi theo dòng họ không khớp. Giao dịch đã được hoàn tác.');
+            }
+        });
+    } finally {
+        await session.endSession();
+    }
     return {
         total: parsed.members.length, inserted: result?.upsertedCount || 0,
         updated: result?.modifiedCount || 0,
+        verified: parsed.members.length,
+        clanId: String(scopedClanId),
         orphans: parsed.members.filter(member => Number(member.generation) > 1 && !member.fid && !member.mid).length
     };
 };
 
-module.exports = { importCSV, importExcel, importGedcom, parseGedcom };
+module.exports = { importCSV, importExcel, importGedcom, parseGedcom, buildGedcomBulkOperations };

@@ -182,3 +182,20 @@ test('rejects duplicate GEDCOM member IDs and malformed relationship references'
     const broken = ['0 HEAD', '0 @I1@ INDI', '1 NAME One', '0 @F1@ FAM', '1 CHIL @MISSING@', '0 TRLR'].join('\n');
     assert.throws(() => parseGedcom(broken), /không tồn tại/);
 });
+
+
+test('builds GEDCOM upserts explicitly scoped to the target clan', () => {
+    const { buildGedcomBulkOperations } = require('../utils/importers');
+    const clanId = '6b19a40fb7c53f02bfb27607';
+    const operations = buildGedcomBulkOperations([
+        { id: 'I1', full_name: 'Nguyễn Văn A' },
+        { id: 'I2', full_name: 'Nguyễn Văn B' }
+    ], clanId);
+    assert.equal(operations.length, 2);
+    for (const operation of operations) {
+        assert.equal(operation.updateOne.filter.clanId.toString(), clanId);
+        assert.equal(operation.updateOne.update.$setOnInsert.clanId.toString(), clanId);
+        assert.equal(operation.updateOne.upsert, true);
+    }
+    assert.throws(() => buildGedcomBulkOperations([{ id: 'I1' }], null), /mã dòng họ không hợp lệ/);
+});

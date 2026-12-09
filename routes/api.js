@@ -2082,7 +2082,7 @@ router.post('/import-gedcom', tenantAuth, adminOnly, uploadFile.single('gedcomfi
     if (!req.file) return res.status(400).json({ message: 'Vui lòng tải lên một tệp GEDCOM (.ged hoặc .gedcom).' });
     const filePath = req.file.path;
     try {
-        const result = await importGedcom(filePath);
+        const result = await importGedcom(filePath, { clanId: req.clan?._id });
         let message = 'Nhập GEDCOM thành công! Đã thêm/cập nhật ' + result.total + ' thành viên.';
         if (result.orphans) message += '\nCảnh báo: Có ' + result.orphans + ' thành viên thuộc đời trên 1 chưa có liên kết cha/mẹ.';
         return res.json({ success: true, message, ...result });
