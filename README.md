@@ -11,8 +11,7 @@
 =======
 ### Tin tức 
 - Nhập và xuất dữ liệu CSV, GEDCOM.
-- Đồng bộ dữ liệu với Googlồ truyền thống.
- lý
+- Đồng bộ dữ liệu 
 
 - Đăng nhập bằng tài khoản và phân quyền người dùng.
 - Quản lý hoạt động thay đổi dữ liệu thành viên.
