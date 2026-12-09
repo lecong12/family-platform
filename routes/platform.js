@@ -98,8 +98,12 @@ router.post('/me/clans', async (req, res) => {
     } catch (error) {
         // Keep clan and owner membership consistent if the second write fails.
         if (createdClan?._id) {
-            try { await Clan.deleteOne({ _id: createdClan._id, createdBy: req.user.id }); }
-            catch (cleanupError) { console.error('Rollback incomplete clan creation failed:', cleanupError); }
+            try {
+                await ClanMembership.deleteOne({ clanId: createdClan._id, userId: req.user.id });
+                await Clan.deleteOne({ _id: createdClan._id, createdBy: req.user.id });
+            } catch (cleanupError) {
+                console.error('Rollback incomplete clan creation failed:', cleanupError);
+            }
         }
         if (error.code === 11000) {
             return res.status(409).json({ success: false, message: 'Mã định danh dòng họ vừa được sử dụng. Vui lòng thử lại.' });
