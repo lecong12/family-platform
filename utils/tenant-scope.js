@@ -1,4 +1,106 @@
-const mongoose=require('mongoose');
-function getClanId(value){const raw=value&&typeof value==='object'&&value._id?value._id:value;if(!raw||!mongoose.isValidObjectId(raw)){const e=new Error('Thiếu hoặc mã dòng họ không hợp lệ.');e.status=400;e.code='INVALID_CLAN_CONTEXT';throw e;}return new mongoose.Types.ObjectId(String(raw));}
-function tenantFilter(clan,filter={}){const clanId=getClanId(clan);if(!filter||typeof filter!=='object'||Array.isArray(filter))throw new TypeError('Điều kiện truy vấn không hợp lệ.');if(filter.clanId&&String(filter.clanId)!==String(clanId)){const e=new Error('Không được truy vấn dữ liệu ngoài phạm vi dòng họ hiện tại.');e.status=403;e.code='CROSS_CLAN_QUERY_BLOCKED';throw e;}return {...filter,clanId};}
-module.exports={getClanId,tenantFilter};
+const { AsyncLocalStorage } = require('node:async_hooks');
+const mongoose = require('mongoose');
+const tenantContext = new AsyncLocalStorage();
+
+function getClanId(value) {
+    const raw = value && typeof value === 'object' && value._id ? value._id : value;
+    if (!raw || !mongoose.isValidObjectId(raw)) {
+        const error = new Error('Thiếu hoặc mã dòng họ không hợp lệ.');
+        error.status = 400; error.code = 'INVALID_CLAN_CONTEXT'; throw error;
+    }
+    return new mongoose.Types.ObjectId(String(raw));
+}
+function runWithClanContext(clanId, callback) {
+    return tenantContext.run({ clanId: getClanId(clanId) }, callback);
+}
+function currentClanId() {
+    const context = tenantContext.getStore();
+    return context?.clanId || null;
+}
+function tenantFilter(clan, filter = {}) {
+    const clanId = getClanId(clan);
+    if (!filter || typeof filter !== 'object' || Array.isArray(filter)) throw new TypeError('Điều kiện truy vấn không hợp lệ.');
+    if (filter.clanId && String(filter.clanId) !== String(clanId)) {
+        const error = new Error('Không được truy vấn dữ liệu ngoài phạm vi dòng họ hiện tại.');
+        error.status = 403; error.code = 'CROSS_CLAN_QUERY_BLOCKED'; throw error;
+    }
+    return { ...filter, clanId };
+}
+function assertNoClanOverride(value, clanId) {
+    if (!value || typeof value !== 'object') return;
+    const candidates = [value.clanId, value.$set?.clanId, value.$setOnInsert?.clanId, value.$unset?.clanId];
+    for (const candidate of candidates) {
+        if (candidate !== undefined && candidate !== null && String(candidate) !== String(clanId)) {
+            const error = new Error('Không được thay đổi clanId của bản ghi.');
+            error.status = 403; error.code = 'CROSS_CLAN_WRITE_BLOCKED'; throw error;
+        }
+    }
+    if (value.$unset?.clanId !== undefined) {
+        const error = new Error('Không được xóa clanId khỏi bản ghi.');
+        error.status = 403; error.code = 'TENANT_KEY_IMMUTABLE'; throw error;
+    }
+}
+function tenantPlugin(schema) {
+    const queryOps = ['find','findOne','countDocuments','distinct','updateOne','updateMany','findOneAndUpdate',
+        'findOneAndDelete','findOneAndRemove','deleteOne','deleteMany','replaceOne','findOneAndReplace'];
+    for (const operation of queryOps) {
+        schema.pre(operation, function tenantQueryScope() {
+            const clanId = currentClanId();
+            if (!clanId) {
+                const error = new Error('Truy vấn dữ liệu dòng họ bị từ chối vì thiếu tenant context.');
+                error.status = 403; error.code = 'TENANT_CONTEXT_REQUIRED'; throw error;
+            }
+            const filter = this.getFilter();
+            assertNoClanOverride(filter, clanId);
+            this.setQuery({ ...filter, clanId });
+            const update = this.getUpdate?.();
+            if (update) {
+                assertNoClanOverride(update, clanId);
+                if (this.getOptions().upsert) {
+                    this.setUpdate({ ...update, $setOnInsert: { ...(update.$setOnInsert || {}), clanId } });
+                }
+            }
+        });
+    }
+    schema.pre('save', function tenantSaveScope() {
+        const clanId = currentClanId();
+        if (!clanId) {
+            const error = new Error('Ghi dữ liệu dòng họ bị từ chối vì thiếu tenant context.');
+            error.status = 403; error.code = 'TENANT_CONTEXT_REQUIRED'; throw error;
+        }
+        if (this.clanId && String(this.clanId) !== String(clanId)) {
+            const error = new Error('Không được ghi dữ liệu sang dòng họ khác.');
+            error.status = 403; error.code = 'CROSS_CLAN_WRITE_BLOCKED'; throw error;
+        }
+        this.clanId = clanId;
+    });
+    schema.pre('insertMany', function tenantInsertMany(next, docs) {
+        const clanId = currentClanId();
+        if (!clanId) return next(Object.assign(new Error('Thiếu tenant context.'), { status: 403, code: 'TENANT_CONTEXT_REQUIRED' }));
+        try {
+            for (const doc of docs) {
+                if (doc.clanId && String(doc.clanId) !== String(clanId)) {
+                    throw Object.assign(new Error('Không được chèn dữ liệu sang dòng họ khác.'), { status: 403, code: 'CROSS_CLAN_WRITE_BLOCKED' });
+                }
+                doc.clanId = clanId;
+            }
+            next();
+        } catch (error) { next(error); }
+    });
+    schema.pre('aggregate', function tenantAggregateScope() {
+        const clanId = currentClanId();
+        if (!clanId) {
+            const error = new Error('Aggregate bị từ chối vì thiếu tenant context.');
+            error.status = 403; error.code = 'TENANT_CONTEXT_REQUIRED'; throw error;
+        }
+        const pipeline = this.pipeline();
+        if (pipeline.some(stage => stage.$out || stage.$merge)) {
+            const error = new Error('Không cho phép aggregate ghi ra collection khác trong tenant scope.');
+            error.status = 403; error.code = 'TENANT_AGGREGATE_WRITE_BLOCKED'; throw error;
+        }
+        const match = { $match: { clanId } };
+        if (pipeline[0]?.$geoNear) pipeline.splice(1, 0, match);
+        else pipeline.unshift(match);
+    });
+}
+module.exports = { getClanId, tenantFilter, runWithClanContext, currentClanId, tenantPlugin };
