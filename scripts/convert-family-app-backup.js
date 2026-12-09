@@ -47,8 +47,8 @@ function run() {
     throw new Error('Cần --input, --output, --clan-id, --clan-name, --clan-slug và --owner-email lecong12@gmail.com.');
   }
   if (!/^[a-f0-9]{24}$/i.test(options['clan-id'])) throw new Error('clan-id không phải ObjectId hợp lệ.');
-  if (options['clan-name'].trim() !== 'Họ Lê Công' || options['clan-slug'] !== 'ho-le-cong') {
-    throw new Error('Từ chối: đích nhập bắt buộc phải là Họ Lê Công (slug ho-le-cong), không phải dòng họ khác.');
+  if (options['clan-name'].trim() !== 'Họ Lê Công' || options['clan-slug'] !== 'le-cong') {
+    throw new Error('Từ chối: đích nhập bắt buộc phải là Họ Lê Công (slug le-cong), không phải dòng họ khác.');
   }
 
   const source = JSON.parse(fs.readFileSync(path.resolve(options.input), 'utf8'));
@@ -98,7 +98,7 @@ function run() {
     version: 2,
     app: 'Family Platform',
     clanId,
-    clanSlug: 'ho-le-cong',
+    clanSlug: 'le-cong',
     clanName: 'Họ Lê Công',
     created_at: new Date().toISOString(),
     created_by: 'migration:family-app',
