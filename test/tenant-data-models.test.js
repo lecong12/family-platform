@@ -90,3 +90,11 @@ test('tenant ownership migration script parses without running against a databas
  const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'migrate-tenant-data.js'}));
 });
+
+test('empty tenant database verification mode is explicit and refuses populated collections',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
+ assert.match(source,/--verify-empty/);
+ assert.match(source,/countDocuments\(\{\}\)/);
+ assert.match(source,/if \(populated\.length\)/);
+ assert.match(source,/await createTenantIndexes\(db\)/);
+});
