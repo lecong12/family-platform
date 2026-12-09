@@ -36,6 +36,13 @@ const auth = async (req, res, next) => {
 };
 const tenantAuth = (req, res, next) => auth(req, res, error => {
     if (error) return next(error);
+    if (process.env.TENANT_DATA_ACCESS_READY !== 'true') {
+        return res.status(503).json({
+            success: false,
+            code: 'TENANT_MIGRATION_REQUIRED',
+            message: 'Dữ liệu dòng họ đang được bảo vệ trong giai đoạn chuyển đổi. Chỉ mở truy cập sau khi hoàn tất gắn clanId, tạo chỉ mục và kiểm thử cách ly dữ liệu.'
+        });
+    }
     return requireClanContext(req, res, () => runWithClanContext(req.clan._id, next));
 });
 module.exports = auth;
