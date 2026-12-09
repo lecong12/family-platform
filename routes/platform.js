@@ -58,6 +58,61 @@ router.get('/me/clans', async (req, res) => {
     }
 });
 
+router.post('/me/select-clan', async (req, res) => {
+    try {
+        const clanId = String(req.body?.clanId || '');
+        if (!mongoose.isValidObjectId(clanId)) {
+            return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        }
+        const clan = await Clan.findOne({ _id: clanId, status: 'active' }).lean();
+        if (!clan) return res.status(404).json({ success: false, message: 'Dòng họ không tồn tại hoặc đang bị khóa.' });
+
+        let membership = null;
+        if (req.user.platformRole !== 'super_admin') {
+            membership = await ClanMembership.findOne({
+                clanId: clan._id,
+                userId: req.user.id,
+                status: 'active'
+            }).lean();
+            if (!membership) {
+                return res.status(403).json({ success: false, message: 'Email của bạn chưa được cấp quyền vào dòng họ này.' });
+            }
+        }
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(401).json({ success: false, message: 'Tài khoản không còn tồn tại.' });
+
+        const permissions = require('../utils/permissions').getPermissions(user);
+        const isSuperAdmin = user.platformRole === 'super_admin';
+        const role = isSuperAdmin ? 'owner' : (
+            membership.role === 'clan_owner' ? 'owner' :
+            membership.role === 'editor' ? 'admin' : 'viewer'
+        );
+        const inputBranch = isSuperAdmin ? null : (membership.inputBranch || null);
+        const token = require('jsonwebtoken').sign({
+            id: String(user._id),
+            username: user.username,
+            email: user.email || '',
+            platformRole: user.platformRole || 'user',
+            clanId: String(clan._id),
+            role,
+            inputBranch,
+            membershipRole: isSuperAdmin ? 'platform_admin' : membership.role
+        }, require('../utils/jwt-secret'), { expiresIn: '12h' });
+
+        return res.json({
+            success: true,
+            token,
+            clan: { id: String(clan._id), name: clan.name, slug: clan.slug },
+            role,
+            membershipRole: isSuperAdmin ? 'platform_admin' : membership.role,
+            inputBranch
+        });
+    } catch (error) {
+        console.error('Select clan failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể mở không gian dòng họ.' });
+    }
+});
+
 router.get('/clans', isSuperAdmin, async (req, res) => {
     try {
         const clans = await Clan.find({}).sort({ createdAt: -1 }).lean();
