@@ -272,24 +272,26 @@ router.post('/login', async (req, res) => {
 
         const storedPassword = String(user.password || '');
         const looksLikeBcryptHash = /^\$2[aby]\$\d{2}\$/.test(storedPassword);
-        let isMatch = looksLikeBcryptHash
+        const isMatch = looksLikeBcryptHash
             ? await bcrypt.compare(password, storedPassword)
             : Boolean(storedPassword && storedPassword === password);
-
         if (!isMatch) return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu.' });
+
+        // Upgrade old plaintext passwords lazily; the account id and every
+        // existing ClanMembership stay unchanged.
         if (!looksLikeBcryptHash) {
             user.password = await bcrypt.hash(password, 10);
             await user.save();
         }
 
-        const permissions = getPermissions(user);
-        const platformRole = user.platformRole || 'user';
-        if (platformRole !== 'super_admin' && !canViewGenealogy(user)) {
-            const hasMembership = await ClanMembership.exists({ userId: user._id, status: 'active' });
-            if (!hasMembership) return res.status(403).json({ message: 'Tài khoản chưa được cấp quyền truy cập dòng họ.' });
-        }
-
         const issued = issueLoginToken(user);
+        const isSuperAdmin = user.platformRole === 'super_admin';
+        const memberships = isSuperAdmin ? [] : await ClanMembership.find({
+            userId: user._id,
+            status: 'active'
+        }).populate({ path: 'clanId', match: { status: 'active' } }).lean();
+        const accessibleMemberships = memberships.filter(item => item.clanId);
+
         return res.json({
             message: 'Đăng nhập thành công',
             token: issued.token,
@@ -303,13 +305,15 @@ router.post('/login', async (req, res) => {
                 displayName: user.displayName || '',
                 role: issued.role,
                 inputBranch: issued.inputBranch,
-                platformRole
+                platformRole: issued.platformRole
             },
-            platformRole,
-            landingPath: platformRole === 'super_admin' ? '/platform.html' : '/workspaces.html'
+            platformRole: issued.platformRole,
+            hasClanAccess: isSuperAdmin || accessibleMemberships.length > 0,
+            needsClanAccess: !isSuperAdmin && accessibleMemberships.length === 0,
+            landingPath: isSuperAdmin ? '/platform.html' : (accessibleMemberships.length ? '/workspaces.html' : '/legacy-access.html')
         });
     } catch (error) {
-        console.error('Login failed:', error);
+        console.error('Legacy login failed:', error);
         return res.status(500).json({ message: 'Không thể đăng nhập lúc này. Vui lòng thử lại sau.' });
     }
 });
