@@ -136,8 +136,35 @@ function tenantPlugin(schema) {
             const error = new Error('Không cho phép aggregate ghi ra collection khác trong tenant scope.');
             error.status = 403; error.code = 'TENANT_AGGREGATE_WRITE_BLOCKED'; throw error;
         }
+        const tenantCollections = new Set(['activities','members','archive_items','clan_book_contents',
+            'contributionrequests','mapfeatures','member_sequences','member_timeline_milestones','posts','member_audits']);
+        const secureNestedPipeline = stages => {
+            for (const stage of stages) {
+                if (stage.$lookup && tenantCollections.has(stage.$lookup.from)) {
+                    const lookup = stage.$lookup;
+                    lookup.pipeline = lookup.pipeline || [];
+                    lookup.pipeline.unshift({ $match: { clanId } });
+                }
+                if (stage.$unionWith) {
+                    if (typeof stage.$unionWith === 'string' && tenantCollections.has(stage.$unionWith)) {
+                        stage.$unionWith = { coll: stage.$unionWith, pipeline: [{ $match: { clanId } }] };
+                    } else if (stage.$unionWith.coll && tenantCollections.has(stage.$unionWith.coll)) {
+                        stage.$unionWith.pipeline = stage.$unionWith.pipeline || [];
+                        stage.$unionWith.pipeline.unshift({ $match: { clanId } });
+                    }
+                }
+                if (stage.$graphLookup && tenantCollections.has(stage.$graphLookup.from)) {
+                    stage.$graphLookup.restrictSearchWithMatch = {
+                        ...(stage.$graphLookup.restrictSearchWithMatch || {}), clanId
+                    };
+                }
+                if (stage.$facet) Object.values(stage.$facet).forEach(secureNestedPipeline);
+            }
+        };
+        secureNestedPipeline(pipeline);
         const match = { $match: { clanId } };
         if (pipeline[0]?.$geoNear) pipeline.splice(1, 0, match);
+        else if (pipeline[0]?.$search || pipeline[0]?.$searchMeta) pipeline.splice(1, 0, match);
         else pipeline.unshift(match);
     });
 }
