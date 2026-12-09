@@ -1585,10 +1585,11 @@ function renderTreeTab() {
 
 // Hàm Đăng xuất: Xóa Token và Xóa Dữ liệu Cache
 function logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('authToken'); // Xóa cả key cũ nếu còn sót
-    localStorage.removeItem('familyData'); // Xóa sạch dữ liệu gia phả đã lưu
-    localStorage.removeItem('inputBranch');
+    [
+        'token', 'authToken', 'familyData', 'inputBranch',
+        'userRole', 'userName', 'userEmail', 'platformRole',
+        'activeClanId', 'activeClanName'
+    ].forEach(key => localStorage.removeItem(key));
     window.location.href = '/login.html';
 }
 // Đảm bảo hàm logout có thể gọi được từ bất kỳ đâu
