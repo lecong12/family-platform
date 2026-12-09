@@ -13,9 +13,7 @@
 - Nhập và xuất dữ liệu CSV, GEDCOM.
 - Đồng bộ dữ liệu 
 
-- Đăng nhập bằng tài khoản và phân quyền người dùng.
-- Quản lý hoạt động thay đổi dữ liệu thành viên.
-- Tra cứu và thống kê thông tin gia phả.
+- Đăng nhập bằhông tin gia phả.
 
 ### Công nghệ.
 
