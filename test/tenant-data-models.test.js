@@ -69,9 +69,15 @@ test('tenant workspace browser scripts parse cleanly',()=>{
  assert.doesNotThrow(()=>new vm.Script(main,{filename:'public/js/main.js'}));
  for(const file of ['../public/platform.html','../public/workspaces.html','../public/login.html','../public/auth/callback.html','../public/pending-access.html','../public/legacy-access.html','../public/link-google-account.html']){
   const html=fs.readFileSync(path.join(__dirname,file),'utf8');
-  const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match=>match[1]).filter(value=>value.trim());
+  const inlineScripts=[...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(match=>match[1]).filter(value=>value.trim());
+  const externalScripts=[...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(match=>match[1]);
+  const scripts=[...inlineScripts];
+  for(const src of externalScripts){
+   const scriptPath=src.startsWith('/')?path.join(__dirname,'..','public',src.slice(1)):path.resolve(path.dirname(path.join(__dirname,file)),src);
+   scripts.push(fs.readFileSync(scriptPath,'utf8'));
+  }
   const script=scripts.join('\n');
-  assert.ok(script,file+' inline script missing');
+  assert.ok(script,file+' browser script missing');
   assert.doesNotThrow(()=>new vm.Script(script,{filename:file}));
  }
 });
