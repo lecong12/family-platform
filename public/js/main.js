@@ -1,3 +1,58 @@
+// Tenant header: every genealogy API request carries the selected clan ID.
+(function installClanRequestHeader() {
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function (input, init = {}) {
+        const requestUrl = typeof input === 'string' ? input : input?.url || '';
+        let pathname = '';
+        try { pathname = new URL(requestUrl, window.location.origin).pathname; } catch (_) {}
+        if (pathname.startsWith('/api/') && !pathname.startsWith('/api/platform/') && !pathname.startsWith('/api/auth/')) {
+            const headers = new Headers(input instanceof Request ? input.headers : undefined);
+            new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
+            try {
+                const clanId = localStorage.getItem('activeClanId');
+                if (clanId) headers.set('X-Clan-Id', clanId);
+            } catch (_) {}
+            init = { ...init, headers };
+        }
+        return nativeFetch(input, init);
+    };
+})();
+
+async function ensureActiveClanWorkspace(token) {
+    const response = await fetch('/api/platform/me/clans', { headers: { Authorization: 'Bearer ' + token } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) throw new Error(data.message || 'Không thể xác định không gian dòng họ.');
+    const clans = Array.isArray(data.clans) ? data.clans : [];
+    if (!clans.length) {
+        alert('Tài khoản chưa được cấp quyền vào dòng họ nào. Vui lòng liên hệ quản trị viên nền tảng.');
+        return false;
+    }
+    const activeId = localStorage.getItem('activeClanId');
+    const active = clans.find(clan => String(clan._id) === String(activeId));
+    if (clans.length === 1) {
+        localStorage.setItem('activeClanId', String(clans[0]._id));
+        localStorage.setItem('activeClanName', clans[0].name || '');
+        return true;
+    }
+    if (!active) {
+        window.location.href = '/workspaces.html';
+        return false;
+    }
+    localStorage.setItem('activeClanName', active.name || '');
+    return true;
+}
+
+function addClanWorkspaceSwitcher() {
+    if (document.getElementById('clan-workspace-switcher')) return;
+    const button = document.createElement('button');
+    button.id = 'clan-workspace-switcher';
+    button.type = 'button';
+    button.textContent = 'Dòng họ: ' + (localStorage.getItem('activeClanName') || 'Đang chọn') + ' · Đổi';
+    button.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:10000;border:1px solid #64748b;border-radius:999px;padding:9px 14px;background:#172554;color:#fff;font:600 13px system-ui;box-shadow:0 4px 16px #0003;cursor:pointer;max-width:calc(100vw - 28px)';
+    button.addEventListener('click', () => { window.location.href = '/workspaces.html'; });
+    document.body.appendChild(button);
+}
+
 
 // Biến toàn cục lưu danh sách thành viên
 let allMembers = [];
@@ -277,7 +332,7 @@ window.initTheme = initTheme;
 initTheme();
 
 // 1. Khởi tạo khi trang tải xong
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
     // FIX: Kiểm tra an toàn cho localStorage (tránh lỗi trên Safari Private Mode)
     let token, userName, userRole;
@@ -292,6 +347,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!token) {
         console.log("🔒 Chưa đăng nhập, chuyển hướng về Login...");
         window.location.href = '/login.html';
+        return;
+    }
+
+    try {
+        const workspaceReady = await ensureActiveClanWorkspace(token);
+        if (!workspaceReady) return;
+    } catch (error) {
+        console.error('Không thể khởi tạo không gian dòng họ:', error);
+        alert(error.message || 'Không thể khởi tạo không gian dòng họ.');
         return;
     }
 
@@ -313,6 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    addClanWorkspaceSwitcher();
     renderDashboardTab();
     loadContributionRequests();
     initializeGenealogyAssistant();

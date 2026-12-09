@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chọn không gian dòng họ</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0f172a;color:#e5e7eb;font:16px system-ui;display:grid;place-items:center;padding:24px}
+main{width:min(760px,100%)}h1{font-size:26px;margin:0 0 8px}p{color:#94a3b8;margin:0 0 22px}.list{display:grid;gap:12px}.clan{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;border:1px solid #334155;border-radius:16px;background:#172033}.clan h2{font-size:18px;margin:0 0 4px}.clan small{color:#94a3b8}.clan button{border:0;border-radius:10px;background:#16a34a;color:white;padding:10px 16px;font-weight:700;cursor:pointer}.error{color:#fca5a5;margin-top:18px;white-space:pre-wrap}
+</style></head>
+<body><main><h1>Chọn không gian dòng họ</h1><p>Mỗi không gian có dữ liệu riêng. Chọn dòng họ muốn làm việc trước khi mở gia phả.</p><div id="list" class="list">Đang tải danh sách dòng họ…</div><div id="error" class="error"></div></main>
+<script>
+(async function(){
+ const token=localStorage.getItem('token');if(!token){location.href='/login.html';return;}
+ const list=document.getElementById('list'),error=document.getElementById('error');
+ try{
+  const response=await fetch('/api/platform/me/clans',{headers:{Authorization:'Bearer '+token}});
+  const data=await response.json();if(!response.ok||!data.success)throw Error(data.message||'Không thể tải danh sách dòng họ.');
+  if(!Array.isArray(data.clans)||!data.clans.length)throw Error('Tài khoản chưa được cấp quyền vào dòng họ nào.');
+  list.innerHTML='';
+  data.clans.forEach(clan=>{
+   const card=document.createElement('section');card.className='clan';
+   const info=document.createElement('div'),title=document.createElement('h2'),meta=document.createElement('small'),button=document.createElement('button');
+   title.textContent=clan.name||'Dòng họ';meta.textContent=(clan.slug||'')+(clan.membershipRole?' · '+clan.membershipRole:'');
+   info.append(title,meta);button.textContent='Mở không gian';button.onclick=()=>{localStorage.setItem('activeClanId',String(clan._id));localStorage.setItem('activeClanName',clan.name||'');location.href='/';};
+   card.append(info,button);list.append(card);
+  });
+ }catch(e){list.textContent='';error.textContent=e.message||'Đã xảy ra lỗi.';}
+})();
+</script></body></html>
