@@ -2,8 +2,7 @@
 
 Ứng dụng web quản lý thành viên, quan hệ gia đình, cây gia phả, sổ gia phả, tin tức, sự kiện và kho tư liệu của dòng họ Lê Công.
 
-## Chức năng
-
+## Ch
 ### Gia phả
 
 - Quản lý hồ sơ thành viên, ảnh và thông tin cuộc đời.
