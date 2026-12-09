@@ -182,24 +182,88 @@ router.get('/google/callback', async (req, res) => {
         const accessibleMemberships = memberships.filter(item => item.clanId);
 
         if (!isSuperAdmin && !canViewGenealogy(user) && accessibleMemberships.length === 0) {
-            const destination = '/login.html?oauth_error=not_invited';
-            return res.redirect(destination);
+            // A valid Google identity alone never grants clan access.
+            // Allow existing accounts to finish sign-in only when a pre-existing,
+            // legacy-approved platform role is present; the tenant picker still
+            // issues a scoped token only for an active membership.
+            if (!user.accessApproved) {
+                return res.redirect('/login.html?oauth_error=not_invited');
+            }
         }
 
-        const selectedMembership = accessibleMemberships.length === 1 ? accessibleMemberships[0] : null;
-        const issued = issueLoginToken(user, selectedMembership);
+        // Do not put bearer tokens in the redirect URL. Create a one-time,
+        // short-lived handoff code and exchange it over a POST after redirect.
+        const handoffCode = crypto.randomBytes(32).toString('base64url');
+        const handoffDigest = crypto.createHash('sha256').update(handoffCode).digest('hex');
+        user.googleLoginCodeHash = handoffDigest;
+        user.googleLoginCodeExpiresAt = new Date(Date.now() + 90 * 1000);
+        await user.save();
+
         const redirect = new URL('/auth/callback.html', getCallbackUrl(req));
-        redirect.searchParams.set('token', issued.token);
-        redirect.searchParams.set('role', issued.role);
-        redirect.searchParams.set('inputBranch', issued.inputBranch || '');
-        redirect.searchParams.set('platformRole', issued.platformRole);
-        redirect.searchParams.set('username', user.username);
-        redirect.searchParams.set('email', email);
+        redirect.searchParams.set('code', handoffCode);
         redirect.searchParams.set('next', state.next || (isSuperAdmin ? '/platform.html' : '/workspaces.html'));
         return res.redirect(redirect.pathname + redirect.search);
     } catch (error) {
         console.error('Google OAuth callback failed:', error.message);
         return res.redirect('/login.html?oauth_error=google_auth_failed');
+    }
+});
+
+
+router.post('/google/exchange', async (req, res) => {
+    try {
+        const code = typeof req.body?.code === 'string' ? req.body.code : '';
+        if (!/^[A-Za-z0-9_-]{40,}$/.test(code)) {
+            return res.status(400).json({ success: false, message: 'Mã đăng nhập không hợp lệ.' });
+        }
+        const digest = crypto.createHash('sha256').update(code).digest('hex');
+        const user = await User.findOne({
+            googleLoginCodeHash: digest,
+            googleLoginCodeExpiresAt: { $gt: new Date() }
+        });
+        if (!user) return res.status(401).json({ success: false, message: 'Mã đăng nhập đã hết hạn hoặc đã được sử dụng.' });
+
+        user.googleLoginCodeHash = undefined;
+        user.googleLoginCodeExpiresAt = undefined;
+        await user.save();
+
+        const isSuperAdmin = user.platformRole === 'super_admin';
+        const memberships = isSuperAdmin ? [] : await ClanMembership.find({
+            userId: user._id,
+            status: 'active'
+        }).populate({ path: 'clanId', match: { status: 'active' } }).lean();
+        const accessibleMemberships = memberships.filter(item => item.clanId);
+        if (!isSuperAdmin && !canViewGenealogy(user) && accessibleMemberships.length === 0) {
+            return res.status(403).json({
+                success: false,
+                code: 'NO_CLAN_ACCESS',
+                message: 'Email Google này chưa được cấp quyền vào dòng họ nào.'
+            });
+        }
+
+        const issued = issueLoginToken(user);
+        return res.json({
+            success: true,
+            token: issued.token,
+            role: issued.role,
+            inputBranch: issued.inputBranch,
+            platformRole: issued.platformRole,
+            username: user.username,
+            email: user.email || '',
+            user: {
+                id: String(user._id),
+                username: user.username,
+                email: user.email || '',
+                displayName: user.displayName || '',
+                role: issued.role,
+                inputBranch: issued.inputBranch,
+                platformRole: issued.platformRole
+            },
+            landingPath: isSuperAdmin ? '/platform.html' : '/workspaces.html'
+        });
+    } catch (error) {
+        console.error('Google login code exchange failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể hoàn tất đăng nhập Google.' });
     }
 });
 
