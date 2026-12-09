@@ -45,10 +45,14 @@ router.get('/google/config-status', (req, res) => {
     const config = getGoogleConfig();
     return res.json({
         success: true,
+        // OAuth Client ID is public by design; returning it allows exact comparison
+        // with Google Cloud. Never expose the client secret itself.
         clientIdConfigured: Boolean(config.clientId),
+        clientId: config.clientId,
         clientIdLength: config.clientId.length,
-        clientIdSuffix: config.clientId ? config.clientId.slice(-24) : '',
         clientSecretConfigured: Boolean(config.clientSecret),
+        clientSecretLength: config.clientSecret.length,
+        clientSecretSuffix: config.clientSecret ? config.clientSecret.slice(-4) : '',
         redirectUri: getCallbackUrl(req)
     });
 });
