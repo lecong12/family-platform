@@ -7,7 +7,11 @@ on:
     paths:
       - 'scripts/convert-family-app-backup.js'
       - 'test/convert-family-app-backup.test.js'
+      - 'utils/importers.js'
+      - 'test/gedcom.test.js'
+      - 'routes/api.js'
       - 'routes/data-backup.js'
+      - 'public/js/main.js'
       - 'package.json'
       - 'package-lock.json'
 
