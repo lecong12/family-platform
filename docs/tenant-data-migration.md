@@ -3,7 +3,7 @@
 ## Nguyên tắc
 - Mọi collection nghiệp vụ phải có `clanId` dạng BSON ObjectId.
 - Không suy đoán chủ sở hữu của dữ liệu cũ. Chỉ dùng manifest hoặc chỉ định rõ một Clan ObjectId khi toàn bộ dữ liệu cũ thực sự thuộc cùng một dòng họ.
-- Chưa đặt `TENANT_DATA_ACCESS_READY=true`; sao lưu/phục hồi vẫn bị khóa cho đến khi migration và kiểm thử thực tế hoàn tất.
+- Chưa đặt `TENANT_DATA_ACCESS_READY=true`; toàn bộ API dữ liệu dòng họ và sao lưu/phục hồi đều trả 503 cho đến khi migration và kiểm thử thực tế hoàn tất. Trang đăng nhập, chọn không gian và quản trị nền tảng vẫn hoạt động.
 
 ## Trước khi chạy
 1. Sao lưu toàn bộ database MongoDB hiện tại bằng công cụ quản trị database.
@@ -50,7 +50,7 @@ node scripts/migrate-tenant-data.js --assign-all-to <CLAN_OBJECT_ID> --apply
 - Kiểm tra chỉ mục `{clanId, id}` của members và `{clanId, short_id}` của archive_items.
 - Kiểm thử hai dòng họ với cùng mã thành viên nhưng không đọc/sửa/xóa được dữ liệu của nhau.
 - Kiểm tra import/export Sheets, tư liệu, bản đồ, bài viết, timeline, nhật ký và phục hồi backup.
-- Chỉ sau khi các bước trên đạt mới xem xét bật `TENANT_DATA_ACCESS_READY=true`.
+- Chỉ sau khi các bước trên đạt mới đặt biến môi trường `TENANT_DATA_ACCESS_READY=true` trong môi trường triển khai và khởi động lại ứng dụng. Không bật biến này chỉ để thử giao diện.
 
 ## Tích hợp ngoài
 - Google Sheets: cấu hình Spreadsheet ID riêng cho từng dòng họ trong Trung tâm quản trị. Service Account credentials hiện vẫn dùng từ biến môi trường máy chủ; cần chia sẻ từng spreadsheet riêng cho service account tương ứng.
