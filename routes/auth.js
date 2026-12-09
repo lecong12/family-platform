@@ -59,6 +59,7 @@ const googleJsonRequest = async (url, options) => {
     if (!response.ok) {
         const error = new Error(data.error_description || data.error || 'Google OAuth request failed.');
         error.status = response.status;
+        error.providerCode = String(data.error || '');
         throw error;
     }
     return data;
@@ -222,8 +223,22 @@ router.get('/google/callback', async (req, res) => {
         redirect.searchParams.set('next', state.next || (isSuperAdmin ? '/platform.html' : '/workspaces.html'));
         return res.redirect(redirect.pathname + redirect.search);
     } catch (error) {
-        console.error('Google OAuth callback failed:', error.message);
-        return res.redirect('/login.html?oauth_error=google_auth_failed');
+        // Keep provider diagnostics in server logs and expose only a safe,
+        // actionable category to the login page (never credentials or raw errors).
+        const providerCode = String(error.providerCode || '').toLowerCase();
+        const safeCode = providerCode === 'invalid_client'
+            ? 'google_invalid_client'
+            : (providerCode === 'redirect_uri_mismatch'
+                ? 'google_redirect_uri_mismatch'
+                : (providerCode === 'invalid_grant'
+                    ? 'google_invalid_grant'
+                    : 'google_auth_failed'));
+        console.error('Google OAuth callback failed:', {
+            status: error.status || 500,
+            providerCode: providerCode || 'internal_error',
+            message: error.message
+        });
+        return res.redirect('/login.html?oauth_error=' + safeCode);
     }
 });
 
