@@ -156,7 +156,8 @@ router.post('/clans/:clanId/memberships', isSuperAdmin, async (req, res) => {
         }
         const username = String(req.body.username || '').trim();
         const role = req.body.role || 'viewer';
-        if (!['clan_owner', 'editor', 'viewer'].includes(role)) {
+        const inputBranch = req.body.inputBranch ? String(req.body.inputBranch) : null;
+        if (!['clan_owner', 'editor', 'viewer'].includes(role) || (inputBranch && !['1','2','3','4'].includes(inputBranch))) {
             return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ.' });
         }
         const [clan, user] = await Promise.all([
@@ -167,7 +168,7 @@ router.post('/clans/:clanId/memberships', isSuperAdmin, async (req, res) => {
         if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản. Hãy tạo tài khoản trước.' });
         const membership = await ClanMembership.findOneAndUpdate(
             { clanId: clan._id, userId: user._id },
-            { $set: { role, status: 'active', invitedBy: req.user.id, joinedAt: new Date() } },
+            { $set: { role, inputBranch: role === 'clan_owner' ? null : inputBranch, status: 'active', invitedBy: req.user.id, joinedAt: new Date() } },
             { upsert: true, new: true, runValidators: true }
         );
         await User.updateOne({ _id: user._id }, { $set: { accessApproved: true } });
