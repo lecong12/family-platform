@@ -92,6 +92,14 @@
                         <button type="button" class="theme-toggle-btn" id="headerThemeToggle" onclick="toggleDarkMode()" title="Chuyển đổi Giao diện Tối / Sáng" aria-label="Chuyển đổi Giao diện Tối / Sáng" aria-pressed="false">
                             <i class="fas fa-moon" aria-hidden="true"></i>
                         </button>
+                        <div class="clan-switcher" id="clanSwitcher">
+                            <button type="button" class="clan-switcher-toggle" id="clanSwitcherToggle" aria-haspopup="true" aria-expanded="false">
+                                <i class="fas fa-users" aria-hidden="true"></i>
+                                <span id="clanSwitcherLabel">Dòng họ: Đang tải…</span>
+                                <i class="fas fa-chevron-down clan-switcher-chevron" aria-hidden="true"></i>
+                            </button>
+                            <div class="clan-switcher-menu" id="clanSwitcherMenu" hidden role="menu" aria-label="Chọn dòng họ"></div>
+                        </div>
                         <span class="user-name" id="userName">Admin</span>
                         <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i><span>Đăng xuất</span></button>
                     </div>
@@ -642,5 +650,112 @@
             });
         }
     </script>
+
+    <style>
+        /* Bộ chuyển đổi dòng họ đặt trực tiếp trên thanh tiêu đề. */
+        #clan-workspace-switcher{display:none!important}
+        .clan-switcher{position:relative;display:inline-flex;align-items:center}
+        .clan-switcher-toggle{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:9px 13px;border:1px solid var(--app-border,var(--tblr-border-color,#475569));border-radius:11px;background:var(--app-surface-2,#1e293b);color:var(--app-text,#f8fafc);font:600 13px/1.2 inherit;cursor:pointer;white-space:nowrap}
+        .clan-switcher-toggle:hover,.clan-switcher-toggle[aria-expanded="true"]{border-color:var(--app-accent,#eab308);background:var(--app-surface-3,#334155)}
+        .clan-switcher-chevron{font-size:10px;opacity:.75}
+        .clan-switcher-menu{position:absolute;z-index:12000;right:0;top:calc(100% + 9px);min-width:240px;max-width:min(320px,calc(100vw - 24px));padding:7px;border:1px solid #475569;border-radius:13px;background:#172033;color:#f8fafc;box-shadow:0 16px 40px #0007}
+        .clan-switcher-menu[hidden]{display:none}
+        .clan-switcher-item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:0;border-radius:9px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:500 14px system-ui,sans-serif}
+        .clan-switcher-item:hover{background:#293951}
+        .clan-switcher-item[aria-current="true"]{background:#244333;color:#bbf7d0}
+        .clan-switcher-item small{display:block;margin-top:3px;color:#aab8cc;font-size:11px}
+        .clan-switcher-item:disabled{cursor:default;opacity:1}
+        .clan-switcher-status{padding:10px 12px;color:#cbd5e1;font-size:12px}
+        @media(max-width:640px){.clan-switcher-toggle{padding:8px 10px;max-width:160px}.clan-switcher-toggle span{overflow:hidden;text-overflow:ellipsis}.header-right{gap:7px}}
+    </style>
+    <script>
+    (() => {
+        const initClanSwitcher = async () => {
+            const root = document.getElementById('clanSwitcher');
+            const toggle = document.getElementById('clanSwitcherToggle');
+            const label = document.getElementById('clanSwitcherLabel');
+            const menu = document.getElementById('clanSwitcherMenu');
+            if (!root || !toggle || !label || !menu) return;
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            const close = () => { menu.hidden = true; toggle.setAttribute('aria-expanded','false'); };
+            toggle.addEventListener('click', () => {
+                const opening = menu.hidden;
+                menu.hidden = !opening;
+                toggle.setAttribute('aria-expanded', String(opening));
+            });
+            document.addEventListener('click', event => { if (!root.contains(event.target)) close(); });
+            document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+            try {
+                const response = await fetch('/api/platform/me/clans', {headers:{Authorization:'Bearer '+token}});
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.success) throw new Error(data.message || 'Không tải được danh sách dòng họ.');
+                const clans = Array.isArray(data.clans) ? data.clans : [];
+                const activeId = String(localStorage.getItem('activeClanId') || '');
+                const active = clans.find(clan => String(clan._id) === activeId);
+                label.textContent = 'Dòng họ: ' + (active?.name || localStorage.getItem('activeClanName') || 'Chưa chọn');
+                menu.replaceChildren();
+                if (!clans.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'clan-switcher-status';
+                    empty.textContent = 'Tài khoản chưa được cấp quyền vào dòng họ nào.';
+                    menu.append(empty);
+                }
+                const roleNames = {clan_owner:'Chủ dòng họ',editor:'Biên tập viên',viewer:'Người xem'};
+                clans.forEach(clan => {
+                    const id = String(clan._id);
+                    const isActive = id === activeId;
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'clan-switcher-item';
+                    item.setAttribute('role','menuitem');
+                    item.setAttribute('aria-current',String(isActive));
+                    item.disabled = isActive;
+                    const textWrap = document.createElement('span');
+                    textWrap.textContent = clan.name || 'Dòng họ';
+                    const role = document.createElement('small');
+                    role.textContent = roleNames[clan.membershipRole] || 'Thành viên';
+                    textWrap.append(role);
+                    const mark = document.createElement('span');
+                    mark.textContent = isActive ? '✓' : '›';
+                    item.append(textWrap,mark);
+                    item.addEventListener('click', async () => {
+                        item.disabled = true;
+                        mark.textContent = '…';
+                        try {
+                            const selected = await fetch('/api/platform/me/select-clan', {
+                                method:'POST',
+                                headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+                                body:JSON.stringify({clanId:id})
+                            });
+                            const session = await selected.json().catch(() => ({}));
+                            if (!selected.ok || !session.success || !session.token) throw new Error(session.message || 'Không thể chuyển dòng họ.');
+                            localStorage.setItem('token',session.token);
+                            localStorage.setItem('activeClanId',id);
+                            localStorage.setItem('activeClanName',clan.name || '');
+                            localStorage.setItem('userRole',session.role || 'viewer');
+                            localStorage.setItem('inputBranch',session.inputBranch || '');
+                            window.location.reload();
+                        } catch (error) {
+                            item.disabled = false;
+                            mark.textContent = '!';
+                            alert(error.message || 'Không thể chuyển dòng họ.');
+                        }
+                    });
+                    menu.append(item);
+                });
+            } catch (error) {
+                label.textContent = 'Không tải được dòng họ';
+                const message = document.createElement('div');
+                message.className = 'clan-switcher-status';
+                message.textContent = error.message || 'Lỗi tải danh sách.';
+                menu.replaceChildren(message);
+            }
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',initClanSwitcher);
+        else initClanSwitcher();
+    })();
+    </script>
+
 </body>
 </html>
