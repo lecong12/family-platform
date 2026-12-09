@@ -211,43 +211,46 @@ router.post('/google/exchange', async (req, res) => {
         });
         if (!user) return res.status(401).json({ success: false, message: 'Mã đăng nhập đã hết hạn hoặc đã được sử dụng.' });
 
-        user.googleLoginCodeHash = undefined;
-        user.googleLoginCodeExpiresAt = undefined;
-        await user.save();
+        // Consume the code atomically before returning a session.
+        const claimed = await User.findOneAndUpdate(
+            {
+                _id: user._id,
+                googleLoginCodeHash: digest,
+                googleLoginCodeExpiresAt: { $gt: new Date() }
+            },
+            { $unset: { googleLoginCodeHash: 1, googleLoginCodeExpiresAt: 1 } },
+            { new: true }
+        );
+        if (!claimed) return res.status(401).json({ success: false, message: 'Mã đăng nhập đã được sử dụng hoặc hết hạn.' });
 
-        const isSuperAdmin = user.platformRole === 'super_admin';
+        const isSuperAdmin = claimed.platformRole === 'super_admin';
         const memberships = isSuperAdmin ? [] : await ClanMembership.find({
-            userId: user._id,
+            userId: claimed._id,
             status: 'active'
         }).populate({ path: 'clanId', match: { status: 'active' } }).lean();
         const accessibleMemberships = memberships.filter(item => item.clanId);
-        if (!isSuperAdmin && !canViewGenealogy(user) && accessibleMemberships.length === 0) {
-            return res.status(403).json({
-                success: false,
-                code: 'NO_CLAN_ACCESS',
-                message: 'Email Google này chưa được cấp quyền vào dòng họ nào.'
-            });
-        }
 
-        const issued = issueLoginToken(user);
+        const issued = issueLoginToken(claimed);
         return res.json({
             success: true,
             token: issued.token,
             role: issued.role,
             inputBranch: issued.inputBranch,
             platformRole: issued.platformRole,
-            username: user.username,
-            email: user.email || '',
+            username: claimed.username,
+            email: claimed.email || '',
             user: {
-                id: String(user._id),
-                username: user.username,
-                email: user.email || '',
-                displayName: user.displayName || '',
+                id: String(claimed._id),
+                username: claimed.username,
+                email: claimed.email || '',
+                displayName: claimed.displayName || '',
                 role: issued.role,
                 inputBranch: issued.inputBranch,
                 platformRole: issued.platformRole
             },
-            landingPath: isSuperAdmin ? '/platform.html' : '/workspaces.html'
+            hasClanAccess: isSuperAdmin || accessibleMemberships.length > 0,
+            needsClanAccess: !isSuperAdmin && accessibleMemberships.length === 0,
+            landingPath: isSuperAdmin ? '/platform.html' : (accessibleMemberships.length ? '/workspaces.html' : '/pending-access.html')
         });
     } catch (error) {
         console.error('Google login code exchange failed:', error);
