@@ -3,6 +3,7 @@ const router = express.Router();
 const MapFeature = require('../models/MapFeature');
 const Member = require('../models/Member');
 const auth = require('../middleware/auth');
+const tenantAuth = auth.tenantAuth;
 const { canEditMember } = require('../utils/member-permissions');
 
 const LAYERS = new Set(['grave', 'heritage']);
@@ -16,7 +17,7 @@ const validCoordinates = (lat, lng) =>
     (lat === null && lng === null) ||
     (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180);
 
-router.get('/features', auth, async (req, res) => {
+router.get('/features', tenantAuth, async (req, res) => {
     try {
         const query = {};
         if (req.query.layer && LAYERS.has(String(req.query.layer))) query.layer = String(req.query.layer);
@@ -28,7 +29,7 @@ router.get('/features', auth, async (req, res) => {
     }
 });
 
-router.get('/members', auth, async (req, res) => {
+router.get('/members', tenantAuth, async (req, res) => {
     try {
         const members = await Member.find()
             .select('id full_name gender birth_date death_date is_live address latitude longitude gps_province gps_province_code gps_ward gps_ward_code gps_hamlet gps_precision generation branch image')
@@ -48,7 +49,7 @@ router.get('/members', auth, async (req, res) => {
     }
 });
 
-router.post('/members/:id/location', auth, async (req, res) => {
+router.post('/members/:id/location', tenantAuth, async (req, res) => {
     try {
         const latitude = coordinate(req.body.latitude);
         const longitude = coordinate(req.body.longitude);
@@ -69,7 +70,7 @@ router.post('/members/:id/location', auth, async (req, res) => {
     }
 });
 
-router.delete('/members/:id/location', auth, async (req, res) => {
+router.delete('/members/:id/location', tenantAuth, async (req, res) => {
     try {
         const member = await Member.findOne({ id: String(req.params.id) });
         if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
@@ -86,7 +87,7 @@ router.delete('/members/:id/location', auth, async (req, res) => {
     }
 });
 
-router.post('/features', auth, async (req, res) => {
+router.post('/features', tenantAuth, async (req, res) => {
     try {
         const layer = String(req.body.layer || '');
         const title = text(req.body.title, 180);
@@ -114,7 +115,7 @@ router.post('/features', auth, async (req, res) => {
     }
 });
 
-router.put('/features/:id', auth, async (req, res) => {
+router.put('/features/:id', tenantAuth, async (req, res) => {
     try {
         const feature = await MapFeature.findById(req.params.id);
         if (!feature) return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm.' });
@@ -135,7 +136,7 @@ router.put('/features/:id', auth, async (req, res) => {
     }
 });
 
-router.delete('/features/:id', auth, async (req, res) => {
+router.delete('/features/:id', tenantAuth, async (req, res) => {
     try {
         const deleted = await MapFeature.findByIdAndDelete(req.params.id);
         if (!deleted) return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm.' });

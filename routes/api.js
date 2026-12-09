@@ -69,6 +69,7 @@ const { previewMemberMerge } = require('../utils/member-merge');
 const MapFeature = require('../models/MapFeature');
 const { areBloodRelated } = require('../utils/blood-relationship');
 const auth = require('../middleware/auth');
+const tenantAuth = auth.tenantAuth;
 const mapRouter = require('./map');
 const { cloudinary } = require('../middleware/cloudinary');
 const { waitUntil } = require('@vercel/functions');
@@ -302,7 +303,7 @@ const adminOnly = (req, res, next) => {
     }
 };
 
-router.get('/clan-book-content', auth, async (req, res) => {
+router.get('/clan-book-content', tenantAuth, async (req, res) => {
     try {
         const savedContent = await ClanBookContent.findById('main')
             .populate('updated_by', 'username')
@@ -323,7 +324,7 @@ router.get('/clan-book-content', auth, async (req, res) => {
     }
 });
 
-router.put('/clan-book-content', auth, adminOnly, async (req, res) => {
+router.put('/clan-book-content', tenantAuth, adminOnly, async (req, res) => {
     let content;
     try {
         content = normalizeClanBookContent(req.body);
@@ -428,7 +429,7 @@ const validateEditedMemberBranch = async (req, res, next) => {
     });
 };
 
-router.get('/activities', auth, async (req, res) => {
+router.get('/activities', tenantAuth, async (req, res) => {
     try {
         const pageSize = 100;
         const { before, beforeId } = req.query;
@@ -474,7 +475,7 @@ router.get('/activities', auth, async (req, res) => {
     }
 });
 
-router.delete('/activities', auth, adminOnly, async (req, res) => {
+router.delete('/activities', tenantAuth, adminOnly, async (req, res) => {
     try {
         await Activity.deleteMany({});
         res.json({ success: true });
@@ -484,7 +485,7 @@ router.delete('/activities', auth, adminOnly, async (req, res) => {
     }
 });
 
-router.get('/version', auth, async (req, res) => {
+router.get('/version', tenantAuth, async (req, res) => {
     const isNonProductionDeployment = process.env.VERCEL_ENV
         && process.env.VERCEL_ENV !== 'production';
     const isLocalDevelopment = process.env.NODE_ENV !== 'production'
@@ -580,7 +581,7 @@ router.get('/version', auth, async (req, res) => {
     }
 });
 
-router.get('/stats/visit', auth, async (req, res) => {
+router.get('/stats/visit', tenantAuth, async (req, res) => {
     try {
         const counter = req.query.increment === 'true'
             ? await VisitCounter.findOneAndUpdate(
@@ -597,7 +598,7 @@ router.get('/stats/visit', auth, async (req, res) => {
     }
 });
 
-router.get('/contributions', auth, async (req, res) => {
+router.get('/contributions', tenantAuth, async (req, res) => {
     try {
         const isAdminUser = req.user && (req.user.role === 'admin' || req.user.role === 'owner');
         const filter = isAdminUser ? {} : { created_by: req.user.id };
@@ -612,7 +613,7 @@ router.get('/contributions', auth, async (req, res) => {
     }
 });
 
-router.post('/contributions', auth, async (req, res) => {
+router.post('/contributions', tenantAuth, async (req, res) => {
     try {
         const title = String(req.body.title || '').trim();
         const summary = String(req.body.summary || '').trim();
@@ -657,7 +658,7 @@ router.post('/contributions', auth, async (req, res) => {
     }
 });
 
-router.put('/contributions/:id', auth, adminOnly, async (req, res) => {
+router.put('/contributions/:id', tenantAuth, adminOnly, async (req, res) => {
     try {
         const { status, review_note } = req.body;
         const validStatus = ['pending', 'under_review', 'approved', 'rejected', 'needs_info'];
@@ -682,7 +683,7 @@ router.put('/contributions/:id', auth, adminOnly, async (req, res) => {
     }
 });
 
-router.delete('/contributions/:id', auth, adminOnly, async (req, res) => {
+router.delete('/contributions/:id', tenantAuth, adminOnly, async (req, res) => {
     try {
         const contribution = await ContributionRequest.findById(req.params.id);
         if (!contribution) {
@@ -715,7 +716,7 @@ const getMembers = async (req, res) => {
     }
 };
 
-router.post('/assistant/query', auth, async (req, res) => {
+router.post('/assistant/query', tenantAuth, async (req, res) => {
     const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
     if (!question || question.length > 500) {
         return res.status(400).json({
@@ -1786,7 +1787,7 @@ const importSheets = async (req, res) => {
 };
 
 // --- PHÁT HIỆN THÀNH VIÊN CÓ KHẢ NĂNG TRÙNG LẶP ---
-router.get('/members/duplicate-candidates', auth, adminOnly, async (req, res) => {
+router.get('/members/duplicate-candidates', tenantAuth, adminOnly, async (req, res) => {
     try {
         const { findDuplicateMemberCandidates } = require('../utils/member-duplicates');
         const members = await Member.find()
@@ -1806,14 +1807,14 @@ router.get('/members/duplicate-candidates', auth, adminOnly, async (req, res) =>
 });
 
 // --- XEM TRƯỚC VÀ GỘP HỒ SƠ TRÙNG LẶP (CHỈ QUẢN TRỊ VIÊN) ---
-router.post('/members/merge-preview',auth,adminOnly,async(req,res)=>{
+router.post('/members/merge-preview', tenantAuth,adminOnly,async(req,res)=>{
  try{const keepId=String(req.body?.keepId||'').trim(),dropId=String(req.body?.dropId||'').trim();if(!keepId||!dropId||keepId===dropId)return res.status(400).json({success:false,message:'Hãy chọn hai hồ sơ khác nhau.'});
  const [members,maps,archives,timelines,requests]=await Promise.all([Member.find().lean(),MapFeature.find({member_ids:dropId}).select('member_ids').lean(),ArchiveItem.find({member_id:dropId}).select('member_id').lean(),MemberTimeline.find({member_id:dropId}).select('member_id').lean(),ContributionRequest.find({member_id:dropId}).select('member_id').lean()]);
  const byId=new Map(members.map(m=>[String(m.id),m])),keep=byId.get(keepId),drop=byId.get(dropId);if(!keep||!drop)return res.status(404).json({success:false,message:'Không tìm thấy một trong hai hồ sơ.'});
  res.json({success:true,preview:previewMemberMerge(keep,drop,members,maps,archives,timelines,requests)});
  }catch(e){console.error('Lỗi xem trước gộp hồ sơ:',e);res.status(500).json({success:false,message:'Không thể tạo bản xem trước gộp hồ sơ.'});}
 });
-router.post('/members/merge',auth,adminOnly,async(req,res)=>{
+router.post('/members/merge', tenantAuth,adminOnly,async(req,res)=>{
  const keepId=String(req.body?.keepId||'').trim(),dropId=String(req.body?.dropId||'').trim(),confirmName=String(req.body?.confirmName||'').trim();if(!keepId||!dropId||keepId===dropId)return res.status(400).json({success:false,message:'Hãy chọn hai hồ sơ khác nhau.'});
  const session=await mongoose.startSession();let result;
  try{await session.withTransaction(async()=>{
@@ -1841,7 +1842,7 @@ router.post('/members/merge',auth,adminOnly,async(req,res)=>{
 });
 
 // --- DÒNG THỜI GIAN CUỘC ĐỜI THÀNH VIÊN ---
-router.get('/members/:id/timeline', auth, async (req, res) => {
+router.get('/members/:id/timeline', tenantAuth, async (req, res) => {
     try {
         const member = await Member.findOne({ id: String(req.params.id) }).lean();
         if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
@@ -1864,7 +1865,7 @@ router.get('/members/:id/timeline', auth, async (req, res) => {
     }
 });
 
-router.post('/members/:id/timeline', auth, async (req, res) => {
+router.post('/members/:id/timeline', tenantAuth, async (req, res) => {
     try {
         const member = await Member.findOne({ id: String(req.params.id) });
         if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
@@ -1889,7 +1890,7 @@ router.post('/members/:id/timeline', auth, async (req, res) => {
     }
 });
 
-router.put('/members/:id/timeline/:milestoneId', auth, async (req, res) => {
+router.put('/members/:id/timeline/:milestoneId', tenantAuth, async (req, res) => {
     try {
         const member = await Member.findOne({ id: String(req.params.id) });
         if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
@@ -1914,7 +1915,7 @@ router.put('/members/:id/timeline/:milestoneId', auth, async (req, res) => {
     }
 });
 
-router.delete('/members/:id/timeline/:milestoneId', auth, async (req, res) => {
+router.delete('/members/:id/timeline/:milestoneId', tenantAuth, async (req, res) => {
     try {
         const member = await Member.findOne({ id: String(req.params.id) });
         if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
@@ -1932,9 +1933,9 @@ router.delete('/members/:id/timeline/:milestoneId', auth, async (req, res) => {
 // --- Định nghĩa Routes ---
 
 // Lấy danh sách thành viên (Có thể để công khai hoặc bảo vệ tùy bạn)
-router.get('/members/diagnostics', auth, adminOnly, getGenealogyDiagnostics);
-router.get('/members/diagnostics.csv', auth, adminOnly, exportGenealogyDiagnostics);
-router.get('/members/relationship', auth, async (req, res) => {
+router.get('/members/diagnostics', tenantAuth, adminOnly, getGenealogyDiagnostics);
+router.get('/members/diagnostics.csv', tenantAuth, adminOnly, exportGenealogyDiagnostics);
+router.get('/members/relationship', tenantAuth, async (req, res) => {
     const firstId = typeof req.query.firstId === 'string' ? req.query.firstId.trim() : '';
     const secondId = typeof req.query.secondId === 'string' ? req.query.secondId.trim() : '';
     if (!firstId || !secondId || firstId.length > 160 || secondId.length > 160) {
@@ -1966,12 +1967,11 @@ router.get('/members/relationship', auth, async (req, res) => {
 });
 router.use('/map', mapRouter);
 
-router.get('/members', auth, getMembers);
+router.get('/members', tenantAuth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)
 router.post(
-    '/members',
-    auth,
+    '/members', tenantAuth,
     authorizeMemberCreate,
     uploadMemberPhoto.single('image'),
     validateCreatedMemberBranch,
@@ -1980,8 +1980,7 @@ router.post(
 
 // Cập nhật thành viên (Sửa)
 router.put(
-    '/members/:id',
-    auth,
+    '/members/:id', tenantAuth,
     authorizeMemberEdit,
     uploadMemberPhoto.single('image'),
     validateEditedMemberBranch,
@@ -1989,30 +1988,29 @@ router.put(
 );
 
 router.post(
-    '/members/:id/image',
-    auth,
+    '/members/:id/image', tenantAuth,
     authorizeMemberEdit,
     uploadMemberPhoto.single('image'),
     updateMemberImage
 );
 
 // Xóa thành viên
-router.delete('/members/:id', auth, authorizeMemberEdit, deleteMember);
+router.delete('/members/:id', tenantAuth, authorizeMemberEdit, deleteMember);
 
 // Import Google Sheets
-router.post('/import-sheets', auth, adminOnly, importSheets);
+router.post('/import-sheets', tenantAuth, adminOnly, importSheets);
 
 // Export to Google Sheets (Sync Up)
-router.post('/export-sheets', auth, adminOnly, exportToGoogleSheets);
+router.post('/export-sheets', tenantAuth, adminOnly, exportToGoogleSheets);
 
 // THÊM MỚI: Route để xuất dữ liệu ra file CSV
-router.get('/export-csv', auth, adminOnly, exportToCSV);
+router.get('/export-csv', tenantAuth, adminOnly, exportToCSV);
 
 // Export family data in GEDCOM format
-router.get('/export-gedcom', auth, adminOnly, exportToGEDCOM);
+router.get('/export-gedcom', tenantAuth, adminOnly, exportToGEDCOM);
 
 // THÊM MỚI: Route để import từ file CSV do người dùng tải lên
-router.post('/import-csv', auth, adminOnly, uploadFile.single('csvfile'), async (req, res) => {
+router.post('/import-csv', tenantAuth, adminOnly, uploadFile.single('csvfile'), async (req, res) => {
     // 'csvfile' phải khớp với tên field trong FormData ở frontend
     if (!req.file) {
         return res.status(400).json({ message: 'Vui lòng tải lên một file CSV.' });

@@ -5,12 +5,16 @@ const ClanMembership = require('../models/ClanMembership');
 // Mount after normal authentication only on routes already migrated to tenant-scoped queries.
 // Never accept a spreadsheet ID from the client.
 const requireClanContext = async (req, res, next) => {
-    const clanId = String(req.header('X-Clan-Id') || req.params.clanId || '').trim();
-    if (!mongoose.isValidObjectId(clanId)) {
-        return res.status(400).json({ success: false, message: 'Thiếu hoặc mã dòng họ không hợp lệ.' });
-    }
+    let clanId = String(req.header('X-Clan-Id') || req.params.clanId || '').trim();
 
     try {
+        if (!clanId && req.user?.platformRole !== 'super_admin') {
+            const memberships = await ClanMembership.find({ userId: req.user?.id, status: 'active' }).select('clanId').limit(2).lean();
+            if (memberships.length === 1) clanId = String(memberships[0].clanId);
+            else if (memberships.length > 1) return res.status(409).json({ success: false, code: 'CLAN_SELECTION_REQUIRED', message: 'Tài khoản có nhiều dòng họ. Vui lòng chọn dòng họ và gửi X-Clan-Id.' });
+            else return res.status(403).json({ success: false, message: 'Tài khoản chưa được cấp quyền truy cập dòng họ.' });
+        }
+        if (!mongoose.isValidObjectId(clanId)) return res.status(400).json({ success: false, code: 'CLAN_SELECTION_REQUIRED', message: 'Vui lòng chọn dòng họ trước khi truy cập dữ liệu.' });
         const clan = await Clan.findOne({ _id: clanId, status: 'active' }).lean();
         if (!clan) {
             return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ hoặc dòng họ chưa hoạt động.' });

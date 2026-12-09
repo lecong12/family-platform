@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const ArchiveItem = require('../models/ArchiveItem');
 const Member = require('../models/Member');
 const auth = require('../middleware/auth');
+const tenantAuth = auth.tenantAuth;
 const { cloudinary } = require('../middleware/cloudinary');
 const { canEditMember } = require('../utils/member-permissions');
 const { archiveCategories, sanitizeArchiveFilename, validateArchiveFile } = require('../utils/archive-files');
@@ -114,7 +115,7 @@ async function createUniqueArchiveId() {
     throw new Error('Không thể tạo mã tư liệu duy nhất.');
 }
 
-router.get('/', auth, async (req, res) => {
+router.get('/', tenantAuth, async (req, res) => {
     try {
         const items = await ArchiveItem.find()
             .select('-cloudinary_public_id -cloudinary_resource_type -author')
@@ -127,7 +128,7 @@ router.get('/', auth, async (req, res) => {
     }
 });
 
-router.post('/', auth, requireArchiveEdit, upload.single('file'), async (req, res) => {
+router.post('/', tenantAuth, requireArchiveEdit, upload.single('file'), async (req, res) => {
     let uploadedFile;
     try {
         if (!req.file) {
@@ -179,7 +180,7 @@ router.post('/', auth, requireArchiveEdit, upload.single('file'), async (req, re
     }
 });
 
-router.put('/:id', auth, requireArchiveEdit, upload.single('file'), async (req, res) => {
+router.put('/:id', tenantAuth, requireArchiveEdit, upload.single('file'), async (req, res) => {
     let uploadedFile;
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
@@ -252,7 +253,7 @@ router.put('/:id', auth, requireArchiveEdit, upload.single('file'), async (req, 
     }
 });
 
-router.delete('/:id', auth, async (req, res) => {
+router.delete('/:id', tenantAuth, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(400).json({ success: false, message: 'Mã tư liệu không hợp lệ.' });

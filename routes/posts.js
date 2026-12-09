@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const Post = require('../models/Post');
-const auth = require('../middleware/auth'); // Sử dụng middleware xác thực có sẵn
+const auth = require('../middleware/auth');
+const tenantAuth = auth.tenantAuth; // Sử dụng middleware xác thực có sẵn
 const mongoose = require('mongoose');
 const { uploadPostPhoto } = require('../middleware/upload');
 const { normalizeImagePath } = require('../utils/image-path');
@@ -120,7 +121,7 @@ const describePostDetails = post => postActivityFields
     .join('; ');
 
 // 1. Lấy tất cả bài viết
-router.get('/', auth, async (req, res) => {
+router.get('/', tenantAuth, async (req, res) => {
     try {
         // Sắp xếp: Ghim lên đầu, sau đó đến ngày tạo mới nhất
         const posts = await Post.find()
@@ -146,7 +147,7 @@ router.get('/', auth, async (req, res) => {
 });
 
 // 2. Tạo bài viết mới
-router.post('/', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
+router.post('/', tenantAuth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
     try {
         // Kiểm tra quyền: Chỉ Admin/Owner mới được đăng bài
         if (req.user.role !== 'admin' && req.user.role !== 'owner') {
@@ -182,7 +183,7 @@ router.post('/', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, {
 });
 
 // 3. Lấy chi tiết 1 bài viết
-router.get('/:id', auth, async (req, res) => {
+router.get('/:id', tenantAuth, async (req, res) => {
     try {
         const post = await Post.findById(req.params.id)
             .select('_id title content category image is_pinned created_at updated_at');
@@ -195,7 +196,7 @@ router.get('/:id', auth, async (req, res) => {
 });
 
 // 4. Cập nhật bài viết
-router.put('/:id', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
+router.put('/:id', tenantAuth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
     try {
         const { title, content, category, is_pinned } = req.body;
         const post = await Post.findById(req.params.id);
@@ -235,7 +236,7 @@ router.put('/:id', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 },
 });
 
 // 5. Xóa bài viết
-router.delete('/:id', auth, async (req, res) => {
+router.delete('/:id', tenantAuth, async (req, res) => {
     try {
         const post = await Post.findById(req.params.id);
         if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
