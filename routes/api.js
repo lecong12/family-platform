@@ -627,12 +627,19 @@ router.post('/contributions', tenantAuth, async (req, res) => {
         const contributorBranch = req.user.inputBranch ? String(req.user.inputBranch) : (
             contributorRole.startsWith('branch_') ? contributorRole.replace('branch_', '') : ''
         );
+        const memberId = String(req.body.member_id || '').trim();
+        let memberName = String(req.body.member_name || '').trim();
+        if (memberId) {
+            const linkedMember = await Member.findOne({ id: memberId }).select('id full_name').lean();
+            if (!linkedMember) return res.status(400).json({ success: false, message: 'Thành viên được đề cập không thuộc dòng họ đang chọn hoặc không tồn tại.' });
+            if (!memberName) memberName = linkedMember.full_name || '';
+        }
 
         const contribution = await ContributionRequest.create({
             request_type: requestType,
             title,
-            member_id: String(req.body.member_id || '').trim(),
-            member_name: String(req.body.member_name || '').trim(),
+            member_id: memberId,
+            member_name: memberName,
             summary,
             reason: String(req.body.reason || '').trim(),
             evidence: String(req.body.evidence || '').trim(),
