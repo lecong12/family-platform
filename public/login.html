@@ -8,180 +8,99 @@
     <meta name="theme-color" content="#111827">
     <link rel="icon" type="image/svg+xml" href="/icons/app-icon.svg">
     <script>
-        try {
-            if (localStorage.getItem('theme') === 'dark') {
-                document.documentElement.classList.add('dark-mode');
-            }
-        } catch (e) {}
+        try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark-mode'); } catch (e) {}
     </script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/style.css?v=20261123-mobile-highlight">
     <link rel="stylesheet" href="/ui-redesign.css?v=20261125-login-bg-harmonized">
+    <style>
+      .google-login{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:48px;margin:0 0 18px;padding:12px 16px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1f2937;font-weight:650;font-size:15px;cursor:pointer}
+      .google-login:disabled{opacity:.65;cursor:wait}.google-login img{width:20px;height:20px}
+      .login-divider{display:flex;align-items:center;gap:12px;margin:8px 0 18px;color:#94a3b8;font-size:12px}
+      .login-divider:before,.login-divider:after{content:'';height:1px;flex:1;background:currentColor;opacity:.35}
+      .login-migration-note{margin:14px 0 0;color:#94a3b8;font-size:12px;text-align:center;line-height:1.55}
+      #oauth-error{margin:0 0 14px;color:#dc2626;font-size:13px;line-height:1.5}
+    </style>
 </head>
 <body class="login-page">
-    <script>
-        if (document.documentElement.classList.contains('dark-mode')) {
-            document.body.classList.add('dark-mode');
-        }
-    </script>
+<script>if(document.documentElement.classList.contains('dark-mode'))document.body.classList.add('dark-mode');</script>
+<main class="login-layout">
+  <section class="login-brand-panel" aria-label="Nền tảng Gia Phả Số">
+    <div class="login-brand-mark"><i class="bi bi-diagram-3" aria-hidden="true"></i></div>
+    <p class="login-brand-eyebrow">NỀN TẢNG GIA PHẢ SỐ</p>
+    <h1>Kết nối cội nguồn</h1>
+    <p class="login-brand-copy">Không gian số riêng biệt cho mỗi dòng họ, lưu giữ lịch sử và kết nối các thế hệ.</p>
+    <div class="login-brand-footer"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Mỗi dòng họ một không gian dữ liệu độc lập</span></div>
+  </section>
+  <section class="login-form-panel" aria-labelledby="login-heading">
+    <button type="button" class="login-theme-toggle" id="loginThemeToggle" aria-label="Chuyển đổi giao diện tối hoặc sáng" aria-pressed="false" onclick="toggleLoginTheme()"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+    <div class="login-form-content">
+      <div class="login-form-heading">
+        <span class="login-form-icon"><i class="bi bi-person-lock" aria-hidden="true"></i></span>
+        <h2 id="login-heading">Đăng nhập</h2>
+        <p>Chọn cách đăng nhập phù hợp với tài khoản của bạn.</p>
+      </div>
 
-    <main class="login-layout">
-        <section class="login-brand-panel" aria-label="Nền tảng Gia Phả Số">
-            <div class="login-brand-mark"><i class="bi bi-diagram-3" aria-hidden="true"></i></div>
-            <p class="login-brand-eyebrow">NỀN TẢNG GIA PHẢ SỐ</p>
-            <h1>Kết nối cội nguồn</h1>
-            <p class="login-brand-copy">Không gian số riêng biệt cho mỗi dòng họ, lưu giữ lịch sử và kết nối các thế hệ.</p>
-            <div class="login-brand-footer">
-                <i class="bi bi-shield-check" aria-hidden="true"></i>
-                <span>Mỗi dòng họ một không gian dữ liệu độc lập</span>
-            </div>
-        </section>
+      <button type="button" class="google-login" id="google-login" onclick="handleGoogleLogin()">
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.99 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/></svg>
+        <span id="google-login-label">Tiếp tục với Google</span>
+      </button>
+      <p id="oauth-error" role="alert" aria-live="assertive" hidden></p>
+      <p class="login-divider">hoặc đăng nhập bằng tài khoản hiện có</p>
 
-        <section class="login-form-panel" aria-labelledby="login-heading">
-            <button type="button" class="login-theme-toggle" id="loginThemeToggle"
-                aria-label="Chuyển đổi giao diện tối hoặc sáng" aria-pressed="false" onclick="toggleLoginTheme()">
-                <i class="bi bi-moon-stars" aria-hidden="true"></i>
-            </button>
-            <div class="login-form-content">
-                <div class="login-form-heading">
-                    <span class="login-form-icon"><i class="bi bi-person-lock" aria-hidden="true"></i></span>
-                    <h2 id="login-heading">Đăng nhập</h2>
-                    <p>Đăng nhập bằng tài khoản được cấp để tiếp tục.</p>
-                </div>
-
-                <form id="login-form" class="login-form" onsubmit="event.preventDefault(); handleLogin();">
-                    <div class="login-field">
-                        <label for="username">Tên đăng nhập</label>
-                        <div class="login-input-wrap">
-                            <i class="bi bi-person" aria-hidden="true"></i>
-                            <input type="text" id="username" name="username" placeholder="Nhập tên đăng nhập"
-                                autocomplete="username" required>
-                        </div>
-                    </div>
-
-                    <div class="login-field">
-                        <label for="password">Mật khẩu</label>
-                        <div class="login-input-wrap">
-                            <i class="bi bi-lock" aria-hidden="true"></i>
-                            <input type="password" id="password" name="password" placeholder="Nhập mật khẩu"
-                                autocomplete="current-password" required>
-                            <button type="button" class="login-password-toggle" id="passwordVisibility"
-                                aria-label="Hiện mật khẩu" aria-pressed="false" onclick="togglePasswordVisibility()">
-                                <i class="bi bi-eye" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <button class="btn-login" id="loginSubmit" type="submit">
-                        <span>Đăng nhập</span>
-                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                    </button>
-                    <p id="error-msg" class="error" role="alert" aria-live="assertive" hidden></p>
-                </form>
-
-                <p class="login-account-help">Chưa có tài khoản? Hãy liên hệ quản trị viên gia phả.</p>
-            </div>
-            <footer class="login-card-footer">
-                <i class="bi bi-lock-fill" aria-hidden="true"></i>
-                <span>Thông tin đăng nhập được bảo mật</span>
-            </footer>
-        </section>
-    </main>
-
-    <script>
-        function syncLoginTheme() {
-            const isDark = document.documentElement.classList.contains('dark-mode');
-            document.body.classList.toggle('dark-mode', isDark);
-            const button = document.getElementById('loginThemeToggle');
-            if (!button) return;
-            button.setAttribute('aria-pressed', String(isDark));
-            button.setAttribute('aria-label', isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối');
-            button.innerHTML = `<i class="bi ${isDark ? 'bi-sun' : 'bi-moon-stars'}" aria-hidden="true"></i>`;
-        }
-
-        function toggleLoginTheme() {
-            const isDark = !document.documentElement.classList.contains('dark-mode');
-            document.documentElement.classList.toggle('dark-mode', isDark);
-            syncLoginTheme();
-            try {
-                localStorage.setItem('theme', isDark ? 'dark' : 'light');
-            } catch (error) {
-                console.warn('Không thể lưu tùy chọn giao diện đăng nhập:', error);
-            }
-        }
-
-        function togglePasswordVisibility() {
-            const passwordInput = document.getElementById('password');
-            const button = document.getElementById('passwordVisibility');
-            if (!passwordInput || !button) return;
-
-            const isVisible = passwordInput.type === 'text';
-            passwordInput.type = isVisible ? 'password' : 'text';
-            button.setAttribute('aria-pressed', String(!isVisible));
-            button.setAttribute('aria-label', isVisible ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
-            button.innerHTML = `<i class="bi ${isVisible ? 'bi-eye' : 'bi-eye-slash'}" aria-hidden="true"></i>`;
-        }
-
-        syncLoginTheme();
-
-        async function handleLogin() {
-            const username = document.getElementById('username').value;
-            const password = document.getElementById('password').value;
-            const errorMsg = document.getElementById('error-msg');
-            const submitButton = document.getElementById('loginSubmit');
-
-            errorMsg.hidden = true;
-
-            if (!username || !password) {
-                errorMsg.textContent = 'Vui lòng nhập đầy đủ thông tin.';
-                errorMsg.hidden = false;
-                return;
-            }
-
-            submitButton.disabled = true;
-            submitButton.innerHTML = '<span>Đang đăng nhập...</span><span class="login-spinner" aria-hidden="true"></span>';
-
-            try {
-                const res = await fetch('/api/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password })
-                });
-                
-                const data = await res.json();
-
-                if (res.ok) {
-                    localStorage.setItem('token', data.token);
-                    const user = data.user || data;
-                    if (user.role) localStorage.setItem('userRole', user.role);
-                    localStorage.setItem('inputBranch', user.inputBranch || '');
-                    if (user.username) localStorage.setItem('userName', user.username);
-                    if (data.platformRole || user.platformRole) localStorage.setItem('platformRole', data.platformRole || user.platformRole);
-                    window.location.href = data.landingPath || ((data.platformRole || user.platformRole) === 'super_admin' ? '/platform.html' : '/');
-                } else {
-                    errorMsg.textContent = data.message || data.error || 'Đăng nhập thất bại.';
-                    errorMsg.hidden = false;
-                }
-            } catch (err) {
-                console.error('Lỗi đăng nhập:', err);
-                errorMsg.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại.';
-                errorMsg.hidden = false;
-            } finally {
-                submitButton.disabled = false;
-                submitButton.innerHTML = '<span>Đăng nhập</span><i class="bi bi-arrow-right" aria-hidden="true"></i>';
-            }
-        }
-    </script>
-    
-    <script>
-        // Cùng một PWA cho trang đăng nhập và trang quản lý; website vẫn hoạt động bình thường.
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js', { scope: '/' })
-                    .catch(error => console.error('Không thể đăng ký PWA Service Worker:', error));
-            });
-        }
-    </script>
+      <form id="login-form" class="login-form" onsubmit="event.preventDefault();handleLogin();">
+        <div class="login-field">
+          <label for="username">Tên đăng nhập</label>
+          <div class="login-input-wrap"><i class="bi bi-person" aria-hidden="true"></i><input type="text" id="username" name="username" placeholder="Nhập tên đăng nhập" autocomplete="username" required></div>
+        </div>
+        <div class="login-field">
+          <label for="password">Mật khẩu</label>
+          <div class="login-input-wrap"><i class="bi bi-lock" aria-hidden="true"></i><input type="password" id="password" name="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required><button type="button" class="login-password-toggle" id="passwordVisibility" aria-label="Hiện mật khẩu" aria-pressed="false" onclick="togglePasswordVisibility()"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
+        </div>
+        <button class="btn-login" id="loginSubmit" type="submit"><span>Đăng nhập</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        <p id="error-msg" class="error" role="alert" aria-live="assertive" hidden></p>
+      </form>
+      <p class="login-migration-note">Tài khoản và mật khẩu cũ vẫn được giữ nguyên. Bạn có thể tiếp tục sử dụng hoặc liên kết email Google đã xác minh khi đăng nhập Google.</p>
+      <p class="login-account-help">Chưa có tài khoản? Hãy liên hệ quản trị viên dòng họ để được cấp quyền.</p>
+    </div>
+    <footer class="login-card-footer"><i class="bi bi-lock-fill" aria-hidden="true"></i><span>Thông tin đăng nhập được bảo mật</span></footer>
+  </section>
+</main>
+<script>
+function syncLoginTheme(){const isDark=document.documentElement.classList.contains('dark-mode');document.body.classList.toggle('dark-mode',isDark);const button=document.getElementById('loginThemeToggle');if(!button)return;button.setAttribute('aria-pressed',String(isDark));button.setAttribute('aria-label',isDark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối');button.innerHTML='<i class="bi '+(isDark?'bi-sun':'bi-moon-stars')+'" aria-hidden="true"></i>';}
+function toggleLoginTheme(){const isDark=!document.documentElement.classList.contains('dark-mode');document.documentElement.classList.toggle('dark-mode',isDark);syncLoginTheme();try{localStorage.setItem('theme',isDark?'dark':'light');}catch(e){}}
+function togglePasswordVisibility(){const input=document.getElementById('password'),button=document.getElementById('passwordVisibility');const visible=input.type==='text';input.type=visible?'password':'text';button.setAttribute('aria-pressed',String(!visible));button.setAttribute('aria-label',visible?'Hiện mật khẩu':'Ẩn mật khẩu');button.innerHTML='<i class="bi '+(visible?'bi-eye':'bi-eye-slash')+'" aria-hidden="true"></i>';}
+async function handleGoogleLogin(){
+ const button=document.getElementById('google-login'),label=document.getElementById('google-login-label'),error=document.getElementById('oauth-error');
+ error.hidden=true;button.disabled=true;label.textContent='Đang chuyển tới Google…';
+ try{const params=new URLSearchParams(location.search),next=params.get('next');const safeNext=next&&next.startsWith('/')&&!next.startsWith('//')&&!next.includes('\\')?next:'/workspaces.html';location.href='/api/auth/google?next='+encodeURIComponent(safeNext);}
+ catch(e){error.textContent='Không thể bắt đầu đăng nhập Google. Vui lòng thử lại.';error.hidden=false;button.disabled=false;label.textContent='Tiếp tục với Google';}
+}
+async function handleLogin(){
+ const username=document.getElementById('username').value,password=document.getElementById('password').value,error=document.getElementById('error-msg'),button=document.getElementById('loginSubmit');
+ error.hidden=true;if(!username.trim()||!password){error.textContent='Vui lòng nhập đầy đủ thông tin.';error.hidden=false;return;}
+ button.disabled=true;button.innerHTML='<span>Đang đăng nhập...</span><span class="login-spinner" aria-hidden="true"></span>';
+ try{
+  const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.message||data.error||'Đăng nhập thất bại.');
+  localStorage.setItem('token',data.token);
+  const user=data.user||data;
+  if(user.role)localStorage.setItem('userRole',user.role);
+  localStorage.setItem('inputBranch',user.inputBranch||'');
+  if(user.username)localStorage.setItem('userName',user.username);
+  if(data.email||user.email)localStorage.setItem('userEmail',data.email||user.email);
+  if(data.platformRole||user.platformRole)localStorage.setItem('platformRole',data.platformRole||user.platformRole);
+  location.href=data.landingPath||((data.platformRole||user.platformRole)==='super_admin'?'/platform.html':'/workspaces.html');
+ }catch(e){error.textContent=e.message||'Không thể kết nối máy chủ. Vui lòng thử lại.';error.hidden=false;}
+ finally{button.disabled=false;button.innerHTML='<span>Đăng nhập</span><i class="bi bi-arrow-right" aria-hidden="true"></i>';}
+}
+syncLoginTheme();
+const oauthErrors={invalid_state:'Phiên xác thực Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',not_configured:'Đăng nhập Google chưa được cấu hình. Vui lòng liên hệ quản trị viên.',email_not_verified:'Google chưa xác minh địa chỉ email này.',identity_conflict:'Email Google này đã được liên kết với một tài khoản khác. Vui lòng liên hệ quản trị viên.',not_invited:'Email này đã xác thực Google nhưng chưa được cấp quyền vào dòng họ nào. Hãy liên hệ chủ dòng họ.',google_auth_failed:'Không thể xác thực với Google. Vui lòng thử lại.'};
+const oauthCode=new URLSearchParams(location.search).get('oauth_error');
+if(oauthCode){const box=document.getElementById('oauth-error');box.textContent=oauthErrors[oauthCode]||'Đăng nhập Google không thành công.';box.hidden=false;}
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(e=>console.error('PWA registration failed:',e)));}
+</script>
 </body>
 </html>
