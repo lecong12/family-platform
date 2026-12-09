@@ -4,6 +4,7 @@ const auth = require('../middleware/auth');
 const Clan = require('../models/Clan');
 const ClanMembership = require('../models/ClanMembership');
 const User = require('../models/User');
+const { normalizeEmail, isValidEmail } = require('../utils/google-oauth-state');
 
 const router = express.Router();
 router.use(auth);
@@ -11,6 +12,23 @@ router.use(auth);
 const isSuperAdmin = (req, res, next) => {
     if (req.user?.platformRole === 'super_admin') return next();
     return res.status(403).json({ success: false, message: 'Chỉ Super Admin mới được quản trị nền tảng.' });
+};
+const isClanManager = async (req, res, next) => {
+    try {
+        if (req.user?.platformRole === 'super_admin') return next();
+        const membership = await ClanMembership.findOne({
+            clanId: req.params.clanId,
+            userId: req.user.id,
+            status: 'active',
+            role: 'clan_owner'
+        });
+        if (!membership) return res.status(403).json({ success: false, message: 'Chỉ Chủ dòng họ mới được quản lý thành viên.' });
+        req.clanMembership = membership;
+        return next();
+    } catch (error) {
+        console.error('Check clan manager failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể xác minh quyền quản lý dòng họ.' });
+    }
 };
 
 const slugify = value => String(value || '').normalize('NFD')
@@ -29,7 +47,9 @@ router.get('/me/clans', async (req, res) => {
             success: true,
             isSuperAdmin: false,
             clans: memberships.filter(item => item.clanId).map(item => ({
-                ...item.clanId, membershipRole: item.role
+                ...item.clanId,
+                membershipRole: item.role,
+                inputBranch: item.inputBranch || null
             }))
         });
     } catch (error) {
@@ -58,21 +78,13 @@ router.get('/clans', isSuperAdmin, async (req, res) => {
 
 router.post('/clans', isSuperAdmin, async (req, res) => {
     try {
-        const name = String(req.body.name || '').trim();
-        const description = String(req.body.description || '').trim();
-        const slug = slugify(req.body.slug || name);
-        if (!name || name.length > 160) {
-            return res.status(400).json({ success: false, message: 'Tên dòng họ phải có từ 1 đến 160 ký tự.' });
-        }
-        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-            return res.status(400).json({ success: false, message: 'Mã định danh dòng họ không hợp lệ.' });
-        }
-        if (await Clan.exists({ slug })) {
-            return res.status(409).json({ success: false, message: 'Mã định danh dòng họ đã được sử dụng.' });
-        }
-        const clan = await Clan.create({
-            name, slug, description, status: 'active', createdBy: req.user.id
-        });
+        const name = String(req.body?.name || '').trim();
+        const description = String(req.body?.description || '').trim();
+        const slug = slugify(req.body?.slug || name);
+        if (!name || name.length > 160) return res.status(400).json({ success: false, message: 'Tên dòng họ phải có từ 1 đến 160 ký tự.' });
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return res.status(400).json({ success: false, message: 'Mã định danh dòng họ không hợp lệ.' });
+        if (await Clan.exists({ slug })) return res.status(409).json({ success: false, message: 'Mã định danh dòng họ đã được sử dụng.' });
+        const clan = await Clan.create({ name, slug, description, status: 'active', createdBy: req.user.id });
         await ClanMembership.create({
             clanId: clan._id, userId: req.user.id, role: 'clan_owner',
             status: 'active', invitedBy: req.user.id, joinedAt: new Date()
@@ -80,24 +92,17 @@ router.post('/clans', isSuperAdmin, async (req, res) => {
         await User.updateOne({ _id: req.user.id }, { $set: { accessApproved: true } });
         return res.status(201).json({ success: true, clan });
     } catch (error) {
-        if (error.code === 11000) {
-            return res.status(409).json({ success: false, message: 'Mã định danh dòng họ đã tồn tại.' });
-        }
+        if (error.code === 11000) return res.status(409).json({ success: false, message: 'Mã định danh dòng họ đã tồn tại.' });
         console.error('Create clan failed:', error);
         return res.status(500).json({ success: false, message: 'Không thể tạo dòng họ.' });
     }
 });
 
-
 router.patch('/clans/:clanId/google-sheets', isSuperAdmin, async (req, res) => {
     try {
-        if (!mongoose.isValidObjectId(req.params.clanId)) {
-            return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
-        }
-        const spreadsheetId = String(req.body.spreadsheetId || '').trim();
-        if (spreadsheetId && !/^[a-zA-Z0-9_-]{20,}$/.test(spreadsheetId)) {
-            return res.status(400).json({ success: false, message: 'Spreadsheet ID không hợp lệ.' });
-        }
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const spreadsheetId = String(req.body?.spreadsheetId || '').trim();
+        if (spreadsheetId && !/^[a-zA-Z0-9_-]{20,}$/.test(spreadsheetId)) return res.status(400).json({ success: false, message: 'Spreadsheet ID không hợp lệ.' });
         const clan = await Clan.findByIdAndUpdate(req.params.clanId, {
             $set: {
                 'googleSheets.spreadsheetId': spreadsheetId,
@@ -110,7 +115,7 @@ router.patch('/clans/:clanId/google-sheets', isSuperAdmin, async (req, res) => {
         return res.json({ success: true, googleSheets: {
             enabled: Boolean(clan.googleSheets?.enabled),
             spreadsheetId: clan.googleSheets?.spreadsheetId || ''
-        }});
+        } });
     } catch (error) {
         console.error('Configure clan Google Sheets failed:', error);
         return res.status(500).json({ success: false, message: 'Không thể cấu hình Google Sheets cho dòng họ.' });
@@ -119,13 +124,9 @@ router.patch('/clans/:clanId/google-sheets', isSuperAdmin, async (req, res) => {
 
 router.patch('/clans/:clanId/status', isSuperAdmin, async (req, res) => {
     try {
-        if (!mongoose.isValidObjectId(req.params.clanId)) {
-            return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
-        }
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
         const allowed = ['active', 'suspended', 'archived', 'pending'];
-        if (!allowed.includes(req.body.status)) {
-            return res.status(400).json({ success: false, message: 'Trạng thái không hợp lệ.' });
-        }
+        if (!allowed.includes(req.body?.status)) return res.status(400).json({ success: false, message: 'Trạng thái không hợp lệ.' });
         const clan = await Clan.findByIdAndUpdate(req.params.clanId, { $set: { status: req.body.status } }, { new: true });
         if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
         return res.json({ success: true, clan });
@@ -135,13 +136,13 @@ router.patch('/clans/:clanId/status', isSuperAdmin, async (req, res) => {
     }
 });
 
+// List/manage memberships for platform administrators.
 router.get('/clans/:clanId/memberships', isSuperAdmin, async (req, res) => {
     try {
-        if (!mongoose.isValidObjectId(req.params.clanId)) {
-            return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
-        }
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
         const memberships = await ClanMembership.find({ clanId: req.params.clanId })
-            .populate('userId', 'username platformRole').sort({ createdAt: -1 }).lean();
+            .populate('userId', 'username email displayName platformRole authProvider')
+            .sort({ createdAt: -1 }).lean();
         return res.json({ success: true, memberships });
     } catch (error) {
         console.error('List clan memberships failed:', error);
@@ -149,33 +150,60 @@ router.get('/clans/:clanId/memberships', isSuperAdmin, async (req, res) => {
     }
 });
 
-router.post('/clans/:clanId/memberships', isSuperAdmin, async (req, res) => {
+// Email-based invitations are managed by the clan owner or platform administrator.
+// Invited accounts must sign in with Google once so their verified email is registered.
+router.post('/clans/:clanId/memberships', auth, isClanManager, async (req, res) => {
     try {
-        if (!mongoose.isValidObjectId(req.params.clanId)) {
-            return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const email = normalizeEmail(req.body?.email);
+        const role = req.body?.role || 'viewer';
+        const inputBranch = req.body?.inputBranch ? String(req.body.inputBranch) : null;
+        if (!isValidEmail(email)) return res.status(400).json({ success: false, message: 'Vui lòng nhập địa chỉ Google email hợp lệ.' });
+        if (!['clan_owner', 'editor', 'viewer'].includes(role) || (inputBranch && !['1', '2', '3', '4'].includes(inputBranch))) {
+            return res.status(400).json({ success: false, message: 'Vai trò hoặc quyền chi không hợp lệ.' });
         }
-        const username = String(req.body.username || '').trim();
-        const role = req.body.role || 'viewer';
-        const inputBranch = req.body.inputBranch ? String(req.body.inputBranch) : null;
-        if (!['clan_owner', 'editor', 'viewer'].includes(role) || (inputBranch && !['1','2','3','4'].includes(inputBranch))) {
-            return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ.' });
-        }
+
         const [clan, user] = await Promise.all([
-            Clan.findById(req.params.clanId),
-            User.findOne({ username })
+            Clan.findOne({ _id: req.params.clanId, status: 'active' }),
+            User.findOne({ email }).select('_id username email displayName')
         ]);
-        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
-        if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản. Hãy tạo tài khoản trước.' });
+        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ hoặc dòng họ không hoạt động.' });
+        if (!user) return res.status(404).json({
+            success: false,
+            code: 'GOOGLE_ACCOUNT_NOT_FOUND',
+            message: 'Email này chưa được xác thực bằng Google. Hãy yêu cầu người đó đăng nhập Google trước, sau đó cấp quyền lại.'
+        });
+
         const membership = await ClanMembership.findOneAndUpdate(
             { clanId: clan._id, userId: user._id },
-            { $set: { role, inputBranch: role === 'clan_owner' ? null : inputBranch, status: 'active', invitedBy: req.user.id, joinedAt: new Date() } },
+            {
+                $set: {
+                    role,
+                    inputBranch: role === 'clan_owner' ? null : inputBranch,
+                    status: 'active',
+                    invitedBy: req.user.id,
+                    joinedAt: new Date()
+                },
+                $setOnInsert: { clanId: clan._id, userId: user._id }
+            },
             { upsert: true, new: true, runValidators: true }
         );
-        await User.updateOne({ _id: user._id }, { $set: { accessApproved: true } });
-        return res.status(201).json({ success: true, membership });
+        return res.status(201).json({
+            success: true,
+            membership: {
+                clanId: String(clan._id),
+                userId: String(user._id),
+                email: user.email,
+                displayName: user.displayName || '',
+                role: membership.role,
+                inputBranch: membership.inputBranch || null,
+                status: membership.status
+            }
+        });
     } catch (error) {
+        if (error.code === 11000) return res.status(409).json({ success: false, message: 'Email này đã được cấp quyền trong dòng họ.' });
         console.error('Assign clan membership failed:', error);
-        return res.status(500).json({ success: false, message: 'Không thể cấp quyền dòng họ.' });
+        return res.status(500).json({ success: false, message: 'Không thể cấp quyền email cho dòng họ.' });
     }
 });
 
