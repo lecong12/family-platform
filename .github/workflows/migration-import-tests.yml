@@ -12,6 +12,7 @@ on:
       - 'routes/api.js'
       - 'routes/data-backup.js'
       - 'public/js/main.js'
+      - '.github/workflows/migration-import-tests.yml'
       - 'package.json'
       - 'package-lock.json'
 
