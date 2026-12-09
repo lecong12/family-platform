@@ -11,7 +11,8 @@
     "vercel-build": "npm run build",
     "start": "node server.js",
     "test": "node --test",
-    "migrate:tenant-data": "node scripts/migrate-tenant-data.js"
+    "migrate:tenant-data": "node scripts/migrate-tenant-data.js",
+    "migrate:tenant-empty": "node scripts/migrate-tenant-data.js --verify-empty"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.3.1",
