@@ -19,3 +19,14 @@ test('main bootstrap refreshes its local token after selecting a clan workspace'
     assert.ok(switcher > refreshed);
     assert.match(source.slice(refreshed, switcher), /userRole = localStorage\.getItem\('userRole'\) \|\| userRole/);
 });
+
+
+test('map feature writes require an active clan owner or editor role', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../routes/map.js'), 'utf8');
+    for (const route of [
+        "router.post('/features', tenantAuth, requireClanRole('clan_owner', 'editor')",
+        "router.put('/features/:id', tenantAuth, requireClanRole('clan_owner', 'editor')",
+        "router.delete('/features/:id', tenantAuth, requireClanRole('clan_owner', 'editor')"
+    ]) assert.ok(source.includes(route), 'Missing clan role guard: ' + route);
+    assert.match(source, /const \{ requireClanRole \} = require\('\.\.\/middleware\/clan-context'\)/);
+});

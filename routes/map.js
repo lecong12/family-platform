@@ -4,6 +4,7 @@ const MapFeature = require('../models/MapFeature');
 const Member = require('../models/Member');
 const auth = require('../middleware/auth');
 const tenantAuth = auth.tenantAuth;
+const { requireClanRole } = require('../middleware/clan-context');
 const { canEditMember } = require('../utils/member-permissions');
 
 const LAYERS = new Set(['grave', 'heritage']);
@@ -101,7 +102,7 @@ router.delete('/members/:id/location', tenantAuth, async (req, res) => {
     }
 });
 
-router.post('/features', tenantAuth, async (req, res) => {
+router.post('/features', tenantAuth, requireClanRole('clan_owner', 'editor'), async (req, res) => {
     try {
         const layer = String(req.body.layer || '');
         const title = text(req.body.title, 180);
@@ -130,7 +131,7 @@ router.post('/features', tenantAuth, async (req, res) => {
     }
 });
 
-router.put('/features/:id', tenantAuth, async (req, res) => {
+router.put('/features/:id', tenantAuth, requireClanRole('clan_owner', 'editor'), async (req, res) => {
     try {
         const feature = await MapFeature.findById(req.params.id);
         if (!feature) return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm.' });
@@ -151,7 +152,7 @@ router.put('/features/:id', tenantAuth, async (req, res) => {
     }
 });
 
-router.delete('/features/:id', tenantAuth, async (req, res) => {
+router.delete('/features/:id', tenantAuth, requireClanRole('clan_owner', 'editor'), async (req, res) => {
     try {
         const deleted = await MapFeature.findByIdAndDelete(req.params.id);
         if (!deleted) return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm.' });
