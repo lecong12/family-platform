@@ -27,7 +27,7 @@ function invoke(source, extra = []) {
   fs.writeFileSync(input, JSON.stringify(source));
   const result = spawnSync(process.execPath, [script, '--input', input, '--output', output,
     '--clan-id', '64b000000000000000000001', '--clan-name', 'Họ Lê Công',
-    '--clan-slug', 'ho-le-cong', '--owner-email', 'lecong12@gmail.com', ...extra],
+    '--clan-slug', 'le-cong', '--owner-email', 'lecong12@gmail.com', ...extra],
     { encoding: 'utf8' });
   return { result, output: fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, 'utf8')) : null };
 }
@@ -37,7 +37,7 @@ test('converts source backup into an isolated Họ Lê Công backup without chan
   assert.equal(result.status, 0, result.stderr);
   assert.equal(output.format, 'family-platform-clan-backup');
   assert.equal(output.clanName, 'Họ Lê Công');
-  assert.equal(output.clanSlug, 'ho-le-cong');
+  assert.equal(output.clanSlug, 'le-cong');
   assert.equal(output.collections.members[0].id, 1001);
   assert.equal(output.collections.member_sequences[0].key, 'record-member_sequences');
   assert.match(output.collections.member_sequences[0]._id.value, /^[a-f0-9]{24}$/);
