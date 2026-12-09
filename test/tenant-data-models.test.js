@@ -85,7 +85,8 @@ test('tenant migration covers every scoped collection and required compound inde
  for(const index of ["{clanId:1,id:1}","{clanId:1,short_id:1}","{clanId:1,key:1}","{clanId:1,member_id:1,year:1,sort_order:1}"])
   assert.ok(source.includes(index),'missing tenant index '+index);
 });
-\ntest('tenant ownership migration script parses without running against a database',()=>{
+
+test('tenant ownership migration script parses without running against a database',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'migrate-tenant-data.js'}));
 });
