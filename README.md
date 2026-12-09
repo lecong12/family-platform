@@ -14,8 +14,7 @@
 ### Nhập, xuất và đồng bộ.ou
 
 - Nhập và xuất dữ liệu CSV, GEDCOM.
-- Đồng bộ dữ liệu với Google Sheets.
-- Xuất PDF sổ gia phả, cây gia phả và phả đồ truyền thống.
+- Đồng bộ dữ liệu với Googlồ truyền thống.
  lý
 
 - Đăng nhập bằng tài khoản và phân quyền người dùng.
