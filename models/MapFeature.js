@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const mapFeatureSchema = new mongoose.Schema({
     clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
@@ -20,4 +21,5 @@ const mapFeatureSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 mapFeatureSchema.index({ clanId: 1, layer: 1, province: 1 });
+mapFeatureSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.MapFeature || mongoose.model('MapFeature', mapFeatureSchema);

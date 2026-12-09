@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const PostSchema = new mongoose.Schema({
     clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
@@ -21,4 +22,5 @@ const PostSchema = new mongoose.Schema({
 });
 
 PostSchema.index({ clanId: 1, is_pinned: -1, created_at: -1 });
+PostSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.Post || mongoose.model('Post', PostSchema);

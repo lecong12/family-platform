@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const memberSnapshotSchema = new mongoose.Schema({
     member_id: { type: String, required: true },
@@ -36,5 +37,6 @@ memberAuditSchema.index({ clanId: 1, target_member_id: 1, created_at: -1 });
 memberAuditSchema.index({ clanId: 1, 'snapshots.member_id': 1, created_at: -1 });
 memberAuditSchema.index({ clanId: 1, actor_name: 1, created_at: -1 });
 
+memberAuditSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.MemberAudit
     || mongoose.model('MemberAudit', memberAuditSchema);

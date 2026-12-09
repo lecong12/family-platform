@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const memberSequenceSchema = new mongoose.Schema({
     clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
@@ -7,5 +8,6 @@ const memberSequenceSchema = new mongoose.Schema({
 }, { collection: 'member_sequences' });
 
 memberSequenceSchema.index({ clanId: 1, _id: 1 }, { unique: true, partialFilterExpression: { clanId: { $type: 'objectId' } } });
+memberSequenceSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.MemberSequence
     || mongoose.model('MemberSequence', memberSequenceSchema);

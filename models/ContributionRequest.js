@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const contributionRequestSchema = new mongoose.Schema({
     clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
@@ -33,4 +34,5 @@ const contributionRequestSchema = new mongoose.Schema({
 });
 
 contributionRequestSchema.index({ clanId: 1, status: 1, created_at: -1 });
+contributionRequestSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.ContributionRequest || mongoose.model('ContributionRequest', contributionRequestSchema);

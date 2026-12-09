@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tenantPlugin } = require('../utils/tenant-scope');
 
 const memberTimelineSchema = new mongoose.Schema({
     clanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null, index: true },
@@ -13,5 +14,6 @@ const memberTimelineSchema = new mongoose.Schema({
 
 memberTimelineSchema.index({ clanId: 1, member_id: 1, year: 1, sort_order: 1 });
 
+memberTimelineSchema.plugin(tenantPlugin);
 module.exports = mongoose.models.MemberTimeline
     || mongoose.model('MemberTimeline', memberTimelineSchema);
