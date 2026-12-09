@@ -296,14 +296,14 @@ router.post('/login', async (req, res) => {
             await user.save();
         }
 
-        const legacyMembership = accessibleMemberships.length === 1 ? accessibleMemberships[0] : null;
-        const issued = issueLoginToken(user, legacyMembership);
         const isSuperAdmin = user.platformRole === 'super_admin';
         const memberships = isSuperAdmin ? [] : await ClanMembership.find({
             userId: user._id,
             status: 'active'
         }).populate({ path: 'clanId', match: { status: 'active' } }).lean();
         const accessibleMemberships = memberships.filter(item => item.clanId);
+        const legacyMembership = accessibleMemberships.length === 1 ? accessibleMemberships[0] : null;
+        const issued = issueLoginToken(user, legacyMembership);
 
         return res.json({
             message: 'Đăng nhập thành công',
