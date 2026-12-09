@@ -35,7 +35,7 @@ function assertNoClanOverride(value, clanId) {
             error.status = 403; error.code = 'CROSS_CLAN_WRITE_BLOCKED'; throw error;
         }
     }
-    if (value.$unset?.clanId !== undefined) {
+    if (value.$unset?.clanId !== undefined || value.$rename?.clanId !== undefined) {
         const error = new Error('Không được xóa clanId khỏi bản ghi.');
         error.status = 403; error.code = 'TENANT_KEY_IMMUTABLE'; throw error;
     }
@@ -55,8 +55,18 @@ function tenantPlugin(schema) {
             this.setQuery({ ...filter, clanId });
             const update = this.getUpdate?.();
             if (update) {
+                if (Array.isArray(update)) {
+                    const error = new Error('Không cho phép pipeline update trong tenant scope.');
+                    error.status = 403; error.code = 'TENANT_UPDATE_PIPELINE_BLOCKED'; throw error;
+                }
                 assertNoClanOverride(update, clanId);
-                if (this.getOptions().upsert) {
+                if (operation === 'replaceOne' || operation === 'findOneAndReplace') {
+                    if (update.clanId && String(update.clanId) !== String(clanId)) {
+                        const error = new Error('Không được thay thế bản ghi thuộc dòng họ khác.');
+                        error.status = 403; error.code = 'CROSS_CLAN_WRITE_BLOCKED'; throw error;
+                    }
+                    this.setUpdate({ ...update, clanId });
+                } else if (this.getOptions().upsert) {
                     this.setUpdate({ ...update, $setOnInsert: { ...(update.$setOnInsert || {}), clanId } });
                 }
             }
