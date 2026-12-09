@@ -12,6 +12,8 @@ on:
       - 'routes/api.js'
       - 'routes/data-backup.js'
       - 'routes/map.js'
+      - 'utils/tenant-scope.js'
+      - 'test/tenant-data-models.test.js'
       - 'test/multi-clan-workspace.test.js'
       - 'public/js/main.js'
       - '.github/workflows/migration-import-tests.yml'
