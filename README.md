@@ -9,10 +9,7 @@
 - Quản lý nội dung sổ gia phả đ
 ### Tin tức và tư liệ
 =======
-### Tin tức và tư liệu 
-- Đăng tin tức và q
-### Nhập, xuất và đ bộ.ou
-
+### Tin tức 
 - Nhập và xuất dữ liệu CSV, GEDCOM.
 - Đồng bộ dữ liệu với Googlồ truyền thống.
  lý
