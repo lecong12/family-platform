@@ -121,6 +121,58 @@ router.post('/me/select-clan', async (req, res) => {
     }
 });
 
+router.post('/clans/:clanId/memberships', isClanManager, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const email = normalizeEmail(req.body?.email);
+        const role = req.body?.role || 'viewer';
+        const inputBranch = req.body?.inputBranch ? String(req.body.inputBranch) : null;
+        if (!isValidEmail(email)) return res.status(400).json({ success: false, message: 'Vui lòng nhập Google email hợp lệ.' });
+        if (!['clan_owner', 'editor', 'viewer'].includes(role) || (inputBranch && !['1', '2', '3', '4'].includes(inputBranch))) {
+            return res.status(400).json({ success: false, message: 'Vai trò hoặc quyền chi không hợp lệ.' });
+        }
+        const clan = await Clan.findOne({ _id: req.params.clanId, status: 'active' });
+        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ hoặc dòng họ không hoạt động.' });
+        const user = await User.findOne({ email }).select('_id username email displayName');
+        if (!user) return res.status(404).json({
+            success: false,
+            code: 'GOOGLE_ACCOUNT_NOT_FOUND',
+            message: 'Email này chưa đăng nhập Google lần đầu. Hãy yêu cầu người đó xác thực Google trước, sau đó cấp quyền.'
+        });
+
+        const membership = await ClanMembership.findOneAndUpdate(
+            { clanId: clan._id, userId: user._id },
+            {
+                $set: {
+                    role,
+                    inputBranch: role === 'clan_owner' ? null : inputBranch,
+                    status: 'active',
+                    invitedBy: req.user.id,
+                    joinedAt: new Date()
+                },
+                $setOnInsert: { clanId: clan._id, userId: user._id }
+            },
+            { upsert: true, new: true, runValidators: true }
+        );
+        return res.status(201).json({
+            success: true,
+            membership: {
+                clanId: String(clan._id),
+                userId: String(user._id),
+                email: user.email,
+                displayName: user.displayName || '',
+                role: membership.role,
+                inputBranch: membership.inputBranch || null,
+                status: membership.status
+            }
+        });
+    } catch (error) {
+        if (error.code === 11000) return res.status(409).json({ success: false, message: 'Email này đã được cấp quyền trong dòng họ.' });
+        console.error('Invite Google email failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể cấp quyền email cho dòng họ.' });
+    }
+});
+
 router.get('/clans/:clanId/memberships', isClanManager, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
