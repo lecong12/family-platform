@@ -10,14 +10,11 @@
 ### Tin tức và tư liệ
 =======
 ### Tin tức 
-- Nhập và xuất dữ liệu CSV, GEDCOM.
-- Đồng bộ dữ liệu 
-
-- Đăng nhập bằhông tin gia phả.
+- Nhập và xuất dữ ả.
 
 ### Công nghệ.
 
-| Nhóm | Công nghệ |
+| Nhóm | Côngệ |
 |---|---|
 | Runtime | Node.js 18 trở lên |
 | Backend | Express |
