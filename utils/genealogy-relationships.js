@@ -100,8 +100,10 @@ function sideFromChildToParent(child, parent) {
 
 function pathSide(path) {
     if (!Array.isArray(path) || path.length < 2) return 'unknown';
-    // path is ordered from common ancestor to descendant; classify by the first parent-child edge.
-    return sideFromChildToParent(path[1], path[0]);
+    // Classify the branch from the descendant's recorded parent link.
+    // Looking only at the common ancestor's child mislabels a maternal branch
+    // whenever the mother herself has a recorded father.
+    return sideFromChildToParent(path[path.length - 1], path[path.length - 2]);
 }
 
 function getAncestorTitle(distance, ancestor, side) {
@@ -109,7 +111,7 @@ function getAncestorTitle(distance, ancestor, side) {
     if (distance === 2) {
         return ancestor?.gender === 'Nữ' ? 'Bà' : 'Ông';
     }
-    if (distance === 3) return ancestor?.gender === 'Nữ' ? 'Cố Bà' : 'Cố';
+    if (distance === 3) return 'Cố';
     if (distance === 4) return 'Vãi';
     if (distance === 5) return 'Cao';
     if (distance > 5) return 'Ngài';
