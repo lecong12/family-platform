@@ -59,7 +59,7 @@ function run() {
 
   const sourceNames = Object.keys(source.collections).sort();
   const expected = [...REQUIRED_COLLECTIONS].sort();
-  const missing = expected.filter(name => !sourceNames.includes(name));
+  const missing = expected.filter(name => name !== 'activities' && !sourceNames.includes(name));
   const extra = sourceNames.filter(name => !expected.includes(name));
   if (missing.length || extra.length) {
     throw new Error('Collection không khớp. Thiếu: ' + missing.join(', ') + '; thừa: ' + extra.join(', '));
@@ -69,7 +69,7 @@ function run() {
   const collections = {};
   const counts = {};
   for (const name of REQUIRED_COLLECTIONS) {
-    const rows = source.collections[name];
+    const rows = source.collections[name] || (name === 'activities' ? [] : null);
     if (!Array.isArray(rows)) throw new Error('Dữ liệu collection không hợp lệ: ' + name);
     collections[name] = rows.map(row => {
       const decoded = decode(row);
