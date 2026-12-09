@@ -24,8 +24,24 @@ async function ensureActiveClanWorkspace(token) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.success) throw new Error(data.message || 'Không thể xác định không gian dòng họ.');
     const clans = Array.isArray(data.clans) ? data.clans : [];
+
+    // Super Admin may enter a tenant workspace after selecting it from
+    // platform.html. The signed token's clanId is authoritative; do not
+    // redirect every Super Admin back to the platform dashboard.
     if (data.isSuperAdmin) {
-        window.location.href = '/platform.html';
+        const payload = parseJwt(token);
+        const scopedClanId = payload && payload.clanId ? String(payload.clanId) : '';
+        const selectedClan = scopedClanId
+            ? clans.find(clan => String(clan._id) === scopedClanId)
+            : null;
+        if (selectedClan) {
+            localStorage.setItem('activeClanId', scopedClanId);
+            localStorage.setItem('activeClanName', selectedClan.name || '');
+            localStorage.setItem('userRole', payload.role || 'owner');
+            localStorage.setItem('inputBranch', payload.inputBranch || '');
+            return true;
+        }
+        window.location.replace('/platform.html');
         return false;
     }
     if (!clans.length) {
