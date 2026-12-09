@@ -31,9 +31,7 @@ function checksum(payload) {
 function decode(value) {
   if (Array.isArray(value)) return value.map(decode);
   if (!value || typeof value !== 'object') return value;
-  if (value.$familyType === 'ObjectId') return value.value;
-  if (value.$familyType === 'Date') return value.value;
-  if (value.$familyType === 'Buffer') return value.value;
+  if (['ObjectId', 'Date', 'Buffer'].includes(value.$familyType)) return { ...value };
   const result = {};
   for (const [key, item] of Object.entries(value)) result[key] = decode(item);
   return result;
@@ -47,8 +45,8 @@ function run() {
     throw new Error('Cần --input, --output, --clan-id, --clan-name, --clan-slug và --owner-email lecong12@gmail.com.');
   }
   if (!/^[a-f0-9]{24}$/i.test(options['clan-id'])) throw new Error('clan-id không phải ObjectId hợp lệ.');
-  if (options['clan-name'].trim() !== 'Họ Lê Công' || options['clan-slug'] !== 'le-cong') {
-    throw new Error('Từ chối: đích nhập bắt buộc phải là Họ Lê Công (slug le-cong), không phải dòng họ khác.');
+  if (options['clan-name'].trim() !== 'Họ Lê Công' || options['clan-slug'] !== 'ho-le-cong') {
+    throw new Error('Từ chối: đích nhập bắt buộc phải là Họ Lê Công (slug ho-le-cong), không phải dòng họ khác.');
   }
 
   const source = JSON.parse(fs.readFileSync(path.resolve(options.input), 'utf8'));
@@ -76,7 +74,8 @@ function run() {
       if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) {
         throw new Error('Bản ghi không hợp lệ trong ' + name);
       }
-      if (decoded.clanId && String(decoded.clanId) !== clanId) {
+      const sourceClanId = decoded.clanId?.$familyType === 'ObjectId' ? decoded.clanId.value : decoded.clanId;
+      if (sourceClanId && String(sourceClanId).toLowerCase() !== clanId) {
         throw new Error('Nguồn có clanId khác trong ' + name + '; dừng để tránh trộn dữ liệu.');
       }
       decoded.clanId = { $familyType: 'ObjectId', value: clanId };
@@ -98,7 +97,7 @@ function run() {
     version: 2,
     app: 'Family Platform',
     clanId,
-    clanSlug: 'le-cong',
+    clanSlug: 'ho-le-cong',
     clanName: 'Họ Lê Công',
     created_at: new Date().toISOString(),
     created_by: 'migration:family-app',

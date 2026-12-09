@@ -2,6 +2,7 @@
 const csv = require('csv-parser');
 const xlsx = require('xlsx');
 const Member = require('../models/Member');
+const mongoose = require('mongoose');
 
 // Hàm hỗ trợ lấy dữ liệu từ nhiều tên cột khác nhau (Tiếng Anh/Tiếng Việt)
 const getCol = (row, keys, defaultVal = null) => {
@@ -104,5 +105,133 @@ const importExcel = async (filePath) => {
     } catch (err) { throw err; }
 };
 
-const importGedcom = async (filePath) => { return 0; };
-module.exports = { importCSV, importExcel, importGedcom };
+
+const GEDCOM_MONTHS = { JAN:'01', FEB:'02', MAR:'03', APR:'04', MAY:'05', JUN:'06', JUL:'07', AUG:'08', SEP:'09', OCT:'10', NOV:'11', DEC:'12' };
+const MAX_GEDCOM_MEMBERS = 5000;
+const gedcomNodeText = node => {
+    if (!node) return '';
+    let value = String(node.value || '');
+    for (const child of node.children || []) {
+        if (child.tag === 'CONC') value += gedcomNodeText(child);
+        else if (child.tag === 'CONT') value += '\n' + gedcomNodeText(child);
+    }
+    return value.replace(/@@/g, '@').trim();
+};
+const gedcomChild = (node, tag) => (node?.children || []).find(child => child.tag === tag);
+const gedcomChildren = (node, tag) => (node?.children || []).filter(child => child.tag === tag);
+const gedcomRef = value => String(value || '').trim().replace(/^@|@$/g, '');
+function parseGedcomDate(value) {
+    const text = String(value || '').trim().toUpperCase();
+    if (!text) return '';
+    if (/^\d{4}$/.test(text)) return text;
+    const match = /^(\d{1,2})\s+([A-Z]{3})\s+(\d{4})$/.exec(text);
+    if (match && GEDCOM_MONTHS[match[2]]) return match[3] + '-' + GEDCOM_MONTHS[match[2]] + '-' + match[1].padStart(2, '0');
+    const monthYear = /^([A-Z]{3})\s+(\d{4})$/.exec(text);
+    if (monthYear && GEDCOM_MONTHS[monthYear[1]]) return monthYear[2] + '-' + GEDCOM_MONTHS[monthYear[1]];
+    return text;
+}
+function parseGedcom(content) {
+    if (typeof content !== 'string' || !content.trim()) throw new Error('Tệp GEDCOM trống hoặc không hợp lệ.');
+    const records = [], stack = [];
+    const lines = content.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+    for (let lineNo = 0; lineNo < lines.length; lineNo++) {
+        const line = lines[lineNo].trimEnd();
+        if (!line.trim()) continue;
+        const match = /^(\d+)\s+(?:(@[^@]+@)\s+)?([A-Za-z0-9_]+)(?:\s+(.*))?$/.exec(line);
+        if (!match) throw new Error('Dòng GEDCOM không đúng cấu trúc tại dòng ' + (lineNo + 1) + '.');
+        const level = Number(match[1]);
+        const node = { level, xref: match[2] || null, tag: match[3].toUpperCase(), value: match[4] || '', children: [] };
+        if (level === 0) { records.push(node); stack.length = 0; stack[0] = node; }
+        else {
+            const parent = stack[level - 1];
+            if (!parent) throw new Error('Cấp lồng GEDCOM không hợp lệ tại dòng ' + (lineNo + 1) + '.');
+            parent.children.push(node); stack[level] = node; stack.length = level + 1;
+        }
+    }
+    const individuals = records.filter(record => record.tag === 'INDI');
+    if (!individuals.length) throw new Error('Không tìm thấy hồ sơ INDI trong tệp GEDCOM.');
+    if (individuals.length > MAX_GEDCOM_MEMBERS) throw new Error('Tệp GEDCOM vượt giới hạn 5.000 thành viên.');
+    const members = [], idSet = new Set(), idByXref = new Map(), personById = new Map();
+    for (const individual of individuals) {
+        const customId = gedcomNodeText(gedcomChild(individual, '_ID'));
+        const id = customId || gedcomRef(individual.xref);
+        const fullName = gedcomNodeText(gedcomChild(individual, 'NAME')).replace(/\//g, '').replace(/\s+/g, ' ').trim();
+        if (!id) throw new Error('Có hồ sơ INDI không có mã thành viên hoặc XREF.');
+        if (!fullName) throw new Error('Hồ sơ thành viên ' + id + ' không có họ tên.');
+        if (idSet.has(id)) throw new Error('Tệp GEDCOM có mã thành viên trùng: ' + id + '.');
+        idSet.add(id);
+        if (individual.xref) idByXref.set(gedcomRef(individual.xref), id);
+        const birth = gedcomChild(individual, 'BIRT'), death = gedcomChild(individual, 'DEAT');
+        const birthDate = parseGedcomDate(gedcomNodeText(gedcomChild(birth, 'DATE')));
+        const deathLunar = gedcomNodeText(gedcomChild(individual, '_DEATH_LUNAR'));
+        const deathDate = deathLunar || parseGedcomDate(gedcomNodeText(gedcomChild(death, 'DATE')));
+        const sex = gedcomNodeText(gedcomChild(individual, 'SEX')).toUpperCase();
+        const address = gedcomNodeText(gedcomChild(individual, '_ADDRESS')) || gedcomNodeText(gedcomChild(gedcomChild(individual, 'RESI'), 'ADDR'));
+        const job = gedcomNodeText(gedcomChild(individual, '_JOB')) || gedcomNodeText(gedcomChild(individual, 'OCCU'));
+        const phone = gedcomNodeText(gedcomChild(individual, '_PHONE')) || gedcomNodeText(gedcomChild(individual, 'PHON'));
+        const image = gedcomNodeText(gedcomChild(gedcomChild(individual, 'OBJE'), 'FILE'));
+        const note = gedcomNodeText(gedcomChild(individual, '_NOTE')) || gedcomNodeText(gedcomChild(individual, 'NOTE'));
+        const liveValue = gedcomNodeText(gedcomChild(individual, '_IS_LIVE'));
+        const member = {
+            id, full_name: fullName, gender: sex === 'F' ? 'Nữ' : 'Nam',
+            birth_date: birthDate, death_date: deathDate,
+            birth_calendar: birthDate ? 'solar' : '',
+            death_calendar: deathLunar ? 'lunar' : (deathDate ? 'solar' : ''),
+            is_live: liveValue ? !['0', 'FALSE', 'NO'].includes(liveValue.toUpperCase()) : !death,
+            fid: gedcomNodeText(gedcomChild(individual, '_FID')),
+            mid: gedcomNodeText(gedcomChild(individual, '_MID')),
+            pid: gedcomNodeText(gedcomChild(individual, '_PID')),
+            branch: gedcomNodeText(gedcomChild(individual, '_BRANCH')) || 'Gốc',
+            generation: gedcomNodeText(gedcomChild(individual, '_GENERATION')) !== '' ? Number(gedcomNodeText(gedcomChild(individual, '_GENERATION'))) : 1,
+            order: gedcomNodeText(gedcomChild(individual, '_ORDER')) !== '' ? Number(gedcomNodeText(gedcomChild(individual, '_ORDER'))) : 1,
+            phone, address, job, note, image
+        };
+        if (!Number.isFinite(member.generation)) member.generation = 1;
+        if (!Number.isFinite(member.order)) member.order = 1;
+        members.push(member); personById.set(id, member);
+    }
+    for (const family of records.filter(record => record.tag === 'FAM')) {
+        const husband = idByXref.get(gedcomRef(gedcomNodeText(gedcomChild(family, 'HUSB'))));
+        const wife = idByXref.get(gedcomRef(gedcomNodeText(gedcomChild(family, 'WIFE'))));
+        if (husband && wife && husband !== wife) {
+            if (!personById.get(husband).pid) personById.get(husband).pid = wife;
+            if (!personById.get(wife).pid) personById.get(wife).pid = husband;
+        }
+        for (const childNode of gedcomChildren(family, 'CHIL')) {
+            const childId = idByXref.get(gedcomRef(gedcomNodeText(childNode)));
+            if (!childId) throw new Error('FAM tham chiếu đến thành viên không tồn tại trong GEDCOM.');
+            const child = personById.get(childId);
+            if (husband && !child.fid) child.fid = husband;
+            if (wife && !child.mid) child.mid = wife;
+        }
+    }
+    const relationshipIds = new Set();
+    for (const member of members) for (const field of ['fid', 'mid', 'pid']) {
+        const relatedId = String(member[field] || '').trim();
+        if (relatedId) relationshipIds.add(relatedId);
+    }
+    return { members, relationshipIds: [...relationshipIds] };
+}
+const importGedcom = async filePath => {
+    const parsed = parseGedcom(fs.readFileSync(filePath, 'utf8'));
+    const incomingIds = new Set(parsed.members.map(member => member.id));
+    const externalIds = parsed.relationshipIds.filter(id => !incomingIds.has(id));
+    if (externalIds.length) {
+        const existing = await Member.find({ id: { $in: externalIds } }).select('id').lean();
+        const existingIds = new Set(existing.map(member => String(member.id)));
+        const missing = externalIds.filter(id => !existingIds.has(id));
+        if (missing.length) throw new Error('GEDCOM có ' + missing.length + ' liên kết cha/mẹ/vợ/chồng không tìm thấy trong tệp hoặc dòng họ hiện tại. Ví dụ: ' + missing.slice(0, 5).join(', '));
+    }
+    const operations = parsed.members.map(member => ({ updateOne: { filter: { id: member.id }, update: { $set: member }, upsert: true } }));
+    const session = await mongoose.startSession();
+    let result;
+    try { await session.withTransaction(async () => { result = await Member.bulkWrite(operations, { ordered: true, session }); }); }
+    finally { await session.endSession(); }
+    return {
+        total: parsed.members.length, inserted: result?.upsertedCount || 0,
+        updated: result?.modifiedCount || 0,
+        orphans: parsed.members.filter(member => Number(member.generation) > 1 && !member.fid && !member.mid).length
+    };
+};
+
+module.exports = { importCSV, importExcel, importGedcom, parseGedcom };

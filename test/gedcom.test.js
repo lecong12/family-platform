@@ -130,3 +130,55 @@ test('wraps long UTF-8 text without exceeding GEDCOM line length', () => {
     assert.ok(lines.some(line => line.startsWith('2 CONC ')));
     assert.ok(lines.every(line => Buffer.byteLength(line, 'utf8') <= 255));
 });
+
+
+test('imports Family Platform GEDCOM while preserving member IDs, parents, spouses and extended fields', () => {
+    const { parseGedcom } = require('../utils/importers');
+    const source = generateGedcom([
+        { id: 'father-1', full_name: 'Nguyễn Văn Cha', gender: 'Nam', pid: 'mother-1', branch: 'Chi Một', generation: 2, order: 3, phone: '0900', address: 'Huế', job: 'Kỹ sư', note: 'Ghi chú' },
+        { id: 'mother-1', full_name: 'Trần Thị Mẹ', gender: 'Nữ', pid: 'father-1' },
+        { id: 'child-1', full_name: 'Nguyễn Văn Con', gender: 'Nam', fid: 'father-1', mid: 'mother-1', generation: 3, death_date: '1/1/2024', is_live: false }
+    ]);
+    const parsed = parseGedcom(source);
+    const father = parsed.members.find(member => member.id === 'father-1');
+    const child = parsed.members.find(member => member.id === 'child-1');
+    assert.equal(parsed.members.length, 3);
+    assert.equal(father.pid, 'mother-1');
+    assert.equal(father.branch, 'Chi Một');
+    assert.equal(father.generation, 2);
+    assert.equal(father.phone, '0900');
+    assert.equal(father.address, 'Huế');
+    assert.equal(father.job, 'Kỹ sư');
+    assert.equal(father.note, 'Ghi chú');
+    assert.equal(child.fid, 'father-1');
+    assert.equal(child.mid, 'mother-1');
+    assert.equal(child.death_date, '1/1/2024');
+    assert.equal(child.death_calendar, 'lunar');
+    assert.equal(child.is_live, false);
+});
+
+test('imports standard GEDCOM family links and dates when Family Platform extension tags are absent', () => {
+    const { parseGedcom } = require('../utils/importers');
+    const gedcom = [
+        '0 HEAD', '1 GEDC', '2 VERS 5.5.1',
+        '0 @I1@ INDI', '1 NAME John /Smith/', '1 SEX M',
+        '0 @I2@ INDI', '1 NAME Jane /Smith/', '1 SEX F',
+        '0 @I3@ INDI', '1 NAME Child /Smith/', '1 BIRT', '2 DATE 29 FEB 2000',
+        '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@', '1 CHIL @I3@', '0 TRLR'
+    ].join('\r\n');
+    const parsed = parseGedcom(gedcom);
+    const child = parsed.members.find(member => member.id === 'I3');
+    assert.equal(child.full_name, 'Child Smith');
+    assert.equal(child.birth_date, '2000-02-29');
+    assert.equal(child.fid, 'I1');
+    assert.equal(child.mid, 'I2');
+    assert.equal(parsed.members.find(member => member.id === 'I1').pid, 'I2');
+});
+
+test('rejects duplicate GEDCOM member IDs and malformed relationship references', () => {
+    const { parseGedcom } = require('../utils/importers');
+    const duplicate = ['0 HEAD', '0 @I1@ INDI', '1 NAME One', '1 _ID DUP', '0 @I2@ INDI', '1 NAME Two', '1 _ID DUP', '0 TRLR'].join('\n');
+    assert.throws(() => parseGedcom(duplicate), /mã thành viên trùng/);
+    const broken = ['0 HEAD', '0 @I1@ INDI', '1 NAME One', '0 @F1@ FAM', '1 CHIL @MISSING@', '0 TRLR'].join('\n');
+    assert.throws(() => parseGedcom(broken), /không tồn tại/);
+});

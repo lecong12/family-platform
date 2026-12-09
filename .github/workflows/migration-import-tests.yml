@@ -3,7 +3,7 @@ name: Family Platform migration checks
 on:
   push:
     branches:
-      - migration/import-ho-le-cong
+      - main
     paths:
       - 'scripts/convert-family-app-backup.js'
       - 'test/convert-family-app-backup.test.js'
@@ -24,5 +24,5 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: node --test test/convert-family-app-backup.test.js
       - run: npm test
+      - run: npm run build

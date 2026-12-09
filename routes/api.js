@@ -2077,4 +2077,21 @@ router.post('/import-csv', tenantAuth, adminOnly, uploadFile.single('csvfile'), 
     }
 });
 
+
+router.post('/import-gedcom', tenantAuth, adminOnly, uploadFile.single('gedcomfile'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ message: 'Vui lòng tải lên một tệp GEDCOM (.ged hoặc .gedcom).' });
+    const filePath = req.file.path;
+    try {
+        const result = await importGedcom(filePath);
+        let message = 'Nhập GEDCOM thành công! Đã thêm/cập nhật ' + result.total + ' thành viên.';
+        if (result.orphans) message += '\nCảnh báo: Có ' + result.orphans + ' thành viên thuộc đời trên 1 chưa có liên kết cha/mẹ.';
+        return res.json({ success: true, message, ...result });
+    } catch (error) {
+        console.error('Lỗi khi import GEDCOM:', error);
+        return res.status(400).json({ success: false, message: 'Không thể nhập GEDCOM: ' + error.message });
+    } finally {
+        fs.unlink(filePath, err => { if (err) console.error('Lỗi xóa tệp GEDCOM tạm:', err); });
+    }
+});
+
 module.exports = router;

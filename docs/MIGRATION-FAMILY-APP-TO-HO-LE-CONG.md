@@ -1,11 +1,11 @@
 # Chuyển dữ liệu Family App sang Family Platform
 
-Quy trình này chỉ dành cho không gian **Họ Lê Công** (`le-cong`) do tài khoản quản lý `lecong12@gmail.com`.
+Quy trình này chỉ dành cho không gian **Họ Lê Công** (`ho-le-cong`) do tài khoản quản lý `lecong12@gmail.com`.
 
 ## Nguyên tắc an toàn
 - Không sửa hoặc xóa dữ liệu ở MongoDB của Family App.
 - Sao lưu từ Family App bằng chức năng quản trị dữ liệu và giữ nguyên tệp gốc.
-- Không đoán `clanId`. Phải lấy từ bản ghi Clan có tên chính xác **Họ Lê Công** và slug `le-cong`.
+- Không đoán `clanId`. Phải lấy từ bản ghi Clan có tên chính xác **Họ Lê Công** và slug `ho-le-cong`.
 - Không nhập nếu tài khoản `lecong12@gmail.com` chưa có membership `clan_owner` đang hoạt động ở đúng clan.
 - Công cụ chuyển đổi chỉ tạo tệp JSON; không kết nối hoặc ghi MongoDB.
 - External assets (Cloudinary) không nằm trong JSON. Các URL/public ID được giữ nguyên; cần kiểm tra quyền truy cập tài sản riêng.
@@ -17,7 +17,7 @@ Trong Family App, tạo bản sao lưu toàn bộ và tải JSON về máy. Gi�
 ## 2. Xác minh clan đích
 Đăng nhập Family Platform bằng `lecong12@gmail.com`, kiểm tra danh sách dòng họ và lấy chính xác `_id` của clan có:
 - `name`: `Họ Lê Công`
-- `slug`: `le-cong`
+- `slug`: `ho-le-cong`
 - Membership: `clan_owner`, `active`
 Nếu có 0 hoặc nhiều hơn 1 kết quả phù hợp, dừng quy trình.
 

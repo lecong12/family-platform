@@ -6361,6 +6361,11 @@ function renderSettingsTab() {
                         <h3>Xuất File CSV</h3>
                         <p>Tải dữ liệu hiện tại.</p>
                     </div>
+                    <div class="settings-card" onclick="importGedcomFile()">
+                        <i class="fas fa-file-import" style="color: #16a34a;"></i>
+                        <h3>Nhập File GEDCOM</h3>
+                        <p>Nhập tối đa 5.000 thành viên vào dòng họ đang chọn.</p>
+                    </div>
                     <div class="settings-card" onclick="exportToGEDCOM()">
                         <i class="fas fa-project-diagram" style="color: #8e44ad;"></i>
                         <h3>Xuất File GEDCOM</h3>
@@ -6873,6 +6878,48 @@ async function exportToGEDCOM() {
     } finally {
         if (btn) { btn.innerHTML = originalText; btn.style.pointerEvents = 'auto'; }
     }
+}
+
+
+// Nhập GEDCOM vào đúng không gian dòng họ đang được chọn.
+function importGedcomFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.ged,.gedcom,text/plain';
+    input.style.display = 'none';
+    input.addEventListener('change', async () => {
+        const file = input.files && input.files[0];
+        if (!file) { input.remove(); return; }
+        if (!/\.(ged|gedcom)$/i.test(file.name)) {
+            alert('Vui lòng chọn tệp có định dạng .ged hoặc .gedcom.');
+            input.remove();
+            return;
+        }
+        if (!window.confirm('Nhập dữ liệu GEDCOM vào dòng họ đang chọn? Dữ liệu thành viên trùng mã sẽ được cập nhật; dữ liệu khác không bị xóa.')) {
+            input.remove();
+            return;
+        }
+        const formData = new FormData();
+        formData.append('gedcomfile', file);
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch(\${API_URL}/api/import-gedcom, {
+                method: 'POST',
+                headers: { Authorization: \`Bearer \${token}\` },
+                body: formData
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Không thể nhập GEDCOM.');
+            alert(result.message || 'Đã nhập GEDCOM thành công.');
+            if (typeof loadMembers === 'function') await loadMembers();
+        } catch (error) {
+            alert('Lỗi nhập GEDCOM: ' + error.message);
+        } finally {
+            input.remove();
+        }
+    }, { once: true });
+    document.body.appendChild(input);
+    input.click();
 }
 
 // ==========================================
