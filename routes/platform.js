@@ -97,7 +97,7 @@ router.post('/me/select-clan', async (req, res) => {
             role,
             inputBranch,
             membershipRole: isSuperAdmin ? 'platform_admin' : membership.role
-        }, require('../utils/jwt-secret'), { expiresIn: '12h' });
+        }, require('../utils/jwt-secret'), { expiresIn: '2h' });
 
         return res.json({
             success: true,
