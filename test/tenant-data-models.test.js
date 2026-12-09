@@ -73,7 +73,8 @@ test('tenant workspace browser scripts parse cleanly',()=>{
   const externalScripts=[...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(match=>match[1]);
   const scripts=[...inlineScripts];
   for(const src of externalScripts){
-   const scriptPath=src.startsWith('/')?path.join(__dirname,'..','public',src.slice(1)):path.resolve(path.dirname(path.join(__dirname,file)),src);
+   const cleanSrc=src.split(/[?#]/,1)[0];
+   const scriptPath=cleanSrc.startsWith('/')?path.join(__dirname,'..','public',cleanSrc.slice(1)):path.resolve(path.dirname(path.join(__dirname,file)),cleanSrc);
    scripts.push(fs.readFileSync(scriptPath,'utf8'));
   }
   const script=scripts.join('\n');
