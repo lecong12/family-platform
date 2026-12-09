@@ -69,9 +69,8 @@ test('tenant workspace browser scripts parse cleanly',()=>{
  assert.doesNotThrow(()=>new vm.Script(main,{filename:'public/js/main.js'}));
  for(const file of ['../public/platform.html','../public/workspaces.html','../public/login.html','../public/auth/callback.html','../public/pending-access.html','../public/legacy-access.html','../public/link-google-account.html']){
   const html=fs.readFileSync(path.join(__dirname,file),'utf8');
-  const scriptStart=html.indexOf('<script>');
-  const scriptEnd=html.lastIndexOf('</script>');
-  const script=scriptStart>=0&&scriptEnd>scriptStart?html.slice(scriptStart+8,scriptEnd):'';
+  const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match=>match[1]).filter(value=>value.trim());
+  const script=scripts.join('\\n');
   assert.ok(script,file+' inline script missing');
   assert.doesNotThrow(()=>new vm.Script(script,{filename:file}));
  }
@@ -82,8 +81,9 @@ test('tenant migration covers every scoped collection and required compound inde
  const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
  for(const collection of ['activities','members','archive_items','clan_book_contents','contributionrequests','mapfeatures','member_sequences','member_timeline_milestones','posts','member_audits'])
   assert.ok(source.includes("'" + collection + "'"),'missing migration collection '+collection);
+ const compact=source.replace(/\\s+/g,'');
  for(const index of ["{clanId:1,id:1}","{clanId:1,short_id:1}","{clanId:1,key:1}","{clanId:1,member_id:1,year:1,sort_order:1}"])
-  assert.ok(source.includes(index),'missing tenant index '+index);
+  assert.ok(compact.includes(index),'missing tenant index '+index);
 });
 
 test('tenant ownership migration script parses without running against a database',()=>{
