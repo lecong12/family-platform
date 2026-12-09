@@ -9,6 +9,9 @@
 <button id="link">Liên kết tài khoản</button><p id="message" role="status"></p>
 </main><script>
 const token=localStorage.getItem('token');if(!token)location.href='/login.html';
+const params=new URLSearchParams(location.search);
+const googleSubject=params.get('google_subject')||'';
+if(!googleSubject){const box=document.getElementById('message');box.className='error';box.textContent='Trang này cần được mở từ bước xác thực Google. Hãy nhấn nút Liên kết Google ở trang đăng nhập.';document.getElementById('link').disabled=true;}
 document.getElementById('email').value=localStorage.getItem('userEmail')||'';
 document.getElementById('link').onclick=async()=>{
  const button=document.getElementById('link'),message=document.getElementById('message');
@@ -16,7 +19,7 @@ document.getElementById('link').onclick=async()=>{
  message.textContent='';message.className='';
  button.disabled=true;button.textContent='Đang xác minh…';
  try{
-  const response=await fetch('/api/auth/google/link-existing',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({email,password})});
+  const response=await fetch('/api/auth/google/link-identity',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({email,googleSubject:params.get('google_subject'),password})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.success)throw new Error(data.message||'Không thể liên kết tài khoản.');
   localStorage.setItem('userEmail',data.user.email);
