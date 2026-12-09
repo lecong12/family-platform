@@ -92,7 +92,7 @@ async function handleLogin(){
   if(user.username)localStorage.setItem('userName',user.username);
   if(data.email||user.email)localStorage.setItem('userEmail',data.email||user.email);
   if(data.platformRole||user.platformRole)localStorage.setItem('platformRole',data.platformRole||user.platformRole);
-  location.href=data.landingPath||((data.platformRole||user.platformRole)==='super_admin'?'/platform.html':'/workspaces.html');
+  location.href=data.landingPath||((data.platformRole||user.platformRole)==='super_admin'?'/platform.html':(data.needsClanAccess?'/legacy-access.html':'/workspaces.html'));
  }catch(e){error.textContent=e.message||'Không thể kết nối máy chủ. Vui lòng thử lại.';error.hidden=false;}
  finally{button.disabled=false;button.innerHTML='<span>Đăng nhập</span><i class="bi bi-arrow-right" aria-hidden="true"></i>';}
 }
