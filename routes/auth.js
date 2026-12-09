@@ -151,8 +151,17 @@ router.get('/google/callback', async (req, res) => {
         if (!user) {
             const legacyUser = await User.findOne({ email });
             if (legacyUser && !legacyUser.googleSubject) {
+                // Store the Google subject/email server-side and send only a short-lived,
+                // random one-time code to the legacy-account linking screen.
+                const linkCode = crypto.randomBytes(32).toString('base64url');
+                legacyUser.googleLinkCodeHash = crypto.createHash('sha256').update(linkCode).digest('hex');
+                legacyUser.googleLinkCodeExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+                legacyUser.pendingGoogleSubject = String(profile.sub);
+                legacyUser.pendingGoogleEmail = email;
+                await legacyUser.save();
+
                 const redirect = new URL('/link-google-account.html', getCallbackUrl(req));
-                redirect.searchParams.set('google_subject', String(profile.sub));
+                redirect.searchParams.set('code', linkCode);
                 redirect.searchParams.set('email', email);
                 return res.redirect(redirect.pathname + redirect.search);
             }
@@ -327,76 +336,68 @@ router.post('/login', async (req, res) => {
 // Password re-authentication is required; existing user id and clan memberships remain.
 router.post('/google/link-identity', auth, async (req, res) => {
     try {
-        const email = normalizeEmail(req.body?.email);
-        const googleSubject = typeof req.body?.googleSubject === 'string' ? req.body.googleSubject.trim() : '';
+        const code = typeof req.body?.code === 'string' ? req.body.code : '';
         const password = typeof req.body?.password === 'string' ? req.body.password : '';
-        if (!isValidEmail(email) || !googleSubject || !password) {
-            return res.status(400).json({ success: false, message: 'Thiếu email Google, mã định danh Google hoặc mật khẩu tài khoản cũ.' });
+        if (!/^[A-Za-z0-9_-]{40,}$/.test(code) || !password) {
+            return res.status(400).json({ success: false, message: 'Thiếu mã liên kết hoặc mật khẩu tài khoản cũ.' });
         }
-        const user = await User.findById(req.user.id);
-        if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản cũ.' });
-        const existingEmail = await User.findOne({ email, _id: { $ne: user._id } });
-        if (existingEmail) return res.status(409).json({ success: false, code: 'EMAIL_IN_USE', message: 'Email này đã gắn với tài khoản khác.' });
-        const existingSubject = await User.findOne({ googleSubject, _id: { $ne: user._id } });
-        if (existingSubject) return res.status(409).json({ success: false, code: 'GOOGLE_ID_IN_USE', message: 'Tài khoản Google này đã được liên kết với một tài khoản khác.' });
+
+        const digest = crypto.createHash('sha256').update(code).digest('hex');
+        const user = await User.findById(req.user.id).select(
+            '+googleLinkCodeHash +googleLinkCodeExpiresAt +pendingGoogleSubject +pendingGoogleEmail'
+        );
+        if (!user || user.googleLinkCodeHash !== digest ||
+            !user.googleLinkCodeExpiresAt || user.googleLinkCodeExpiresAt <= new Date() ||
+            !user.pendingGoogleSubject || !isValidEmail(user.pendingGoogleEmail)) {
+            return res.status(401).json({ success: false, message: 'Mã liên kết Google đã hết hạn, đã được sử dụng hoặc không hợp lệ.' });
+        }
 
         const stored = String(user.password || '');
         const hashed = /^\$2[aby]\$\d{2}\$/.test(stored);
         const matches = hashed ? await bcrypt.compare(password, stored) : stored === password;
         if (!matches) return res.status(401).json({ success: false, message: 'Mật khẩu tài khoản cũ không đúng.' });
 
-        user.email = email;
-        user.googleSubject = googleSubject;
-        user.authProvider = 'google';
-        if (!hashed) user.password = await bcrypt.hash(password, 10);
-        await user.save();
+        const duplicateEmail = await User.findOne({ email: user.pendingGoogleEmail, _id: { $ne: user._id } });
+        if (duplicateEmail) return res.status(409).json({ success: false, code: 'EMAIL_IN_USE', message: 'Email Google này đã gắn với tài khoản khác.' });
+        const duplicateSubject = await User.findOne({ googleSubject: user.pendingGoogleSubject, _id: { $ne: user._id } });
+        if (duplicateSubject) return res.status(409).json({ success: false, code: 'GOOGLE_ID_IN_USE', message: 'Tài khoản Google này đã liên kết với một tài khoản khác.' });
+
+        // Atomically consume the challenge and bind the exact identity validated by Google.
+        const linked = await User.findOneAndUpdate(
+            {
+                _id: user._id,
+                googleLinkCodeHash: digest,
+                googleLinkCodeExpiresAt: { $gt: new Date() },
+                pendingGoogleSubject: user.pendingGoogleSubject,
+                pendingGoogleEmail: user.pendingGoogleEmail
+            },
+            {
+                $set: {
+                    email: user.pendingGoogleEmail,
+                    googleSubject: user.pendingGoogleSubject,
+                    authProvider: 'google',
+                    ...(hashed ? {} : { password: await bcrypt.hash(password, 10) })
+                },
+                $unset: {
+                    googleLinkCodeHash: 1,
+                    googleLinkCodeExpiresAt: 1,
+                    pendingGoogleSubject: 1,
+                    pendingGoogleEmail: 1
+                }
+            },
+            { new: true, runValidators: true }
+        );
+        if (!linked) return res.status(401).json({ success: false, message: 'Mã liên kết đã được sử dụng hoặc hết hạn.' });
+
         return res.json({
             success: true,
             message: 'Đã liên kết Google với tài khoản cũ. Mã tài khoản và quyền thành viên được giữ nguyên.',
-            user: { id: String(user._id), username: user.username, email: user.email }
+            user: { id: String(linked._id), username: linked.username, email: linked.email }
         });
     } catch (error) {
         if (error.code === 11000) return res.status(409).json({ success: false, message: 'Email hoặc tài khoản Google đã được liên kết.' });
         console.error('Link Google identity failed:', error);
         return res.status(500).json({ success: false, message: 'Không thể liên kết tài khoản Google.' });
-    }
-});
-
-// Link Google identity to an existing legacy account after password re-authentication.
-// This avoids guessing which account owns a verified email and preserves the original user id.
-router.post('/google/link-existing', auth, async (req, res) => {
-    try {
-        const email = normalizeEmail(req.body?.email);
-        const password = typeof req.body?.password === 'string' ? req.body.password : '';
-        if (!isValidEmail(email) || !password) {
-            return res.status(400).json({ success: false, message: 'Vui lòng nhập Google email và mật khẩu tài khoản cũ.' });
-        }
-        const user = await User.findById(req.user.id);
-        if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản cũ.' });
-        if (user.email && user.email !== email) {
-            return res.status(409).json({ success: false, code: 'EMAIL_ALREADY_LINKED', message: 'Tài khoản đã gắn với email khác. Hãy liên hệ quản trị viên để thay đổi.' });
-        }
-        const existingEmail = await User.findOne({ email, _id: { $ne: user._id } });
-        if (existingEmail) {
-            return res.status(409).json({ success: false, code: 'EMAIL_IN_USE', message: 'Email này đã gắn với một tài khoản khác. Không thể tự động gộp hai tài khoản.' });
-        }
-        const stored = String(user.password || '');
-        const hashed = /^\$2[aby]\$\d{2}\$/.test(stored);
-        const matches = hashed ? await bcrypt.compare(password, stored) : stored === password;
-        if (!matches) return res.status(401).json({ success: false, message: 'Mật khẩu tài khoản cũ không đúng.' });
-
-        user.email = email;
-        if (!hashed) user.password = await bcrypt.hash(password, 10);
-        await user.save();
-        return res.json({
-            success: true,
-            message: 'Đã gắn email Google với tài khoản cũ. Vai trò và quyền thành viên được giữ nguyên.',
-            user: { id: String(user._id), username: user.username, email: user.email }
-        });
-    } catch (error) {
-        if (error.code === 11000) return res.status(409).json({ success: false, message: 'Email đã được gắn với tài khoản khác.' });
-        console.error('Link legacy account failed:', error);
-        return res.status(500).json({ success: false, message: 'Không thể gắn email với tài khoản cũ.' });
     }
 });
 
