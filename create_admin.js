@@ -3,17 +3,13 @@ const mongoose = require('mongoose');
 const User = require('./models/User');
 const bcrypt = require('bcryptjs');
 const { generatePassword } = require('./utils/password');
-
-const MONGO_URI = process.env.MONGO_URI;
+const { connectDB } = require('./utils/database');
 
 async function createAccounts() {
     try {
-        await mongoose.connect(MONGO_URI, {
-            serverSelectionTimeoutMS: 5000 // Ngắt kết nối sau 5s nếu không tìm thấy DB
-        });
-        console.log('✅ Đã kết nối tới MongoDB Atlas (Cloud).');
+        await connectDB();
+        console.log('✅ Đã kết nối tới MongoDB Atlas (family_platform_db).');
 
-        // Danh sách tài khoản cần tạo
         const accounts = [
             { username: 'admin', role: 'owner', label: 'QUẢN TRỊ VIÊN' },
             { username: 'khach', role: 'viewer', label: 'NGƯỜI XEM (KHÁCH)' },
@@ -25,13 +21,11 @@ async function createAccounts() {
         ];
 
         for (const acc of accounts) {
-            // Tìm xem user có tồn tại không
             const users = await User.find({ username: acc.username });
 
             if (users.length > 0) {
-                // Cập nhật tài khoản cũ
                 const user = users[0];
-                
+
                 if (users.length > 1) {
                     console.warn(`⚠️ CẢNH BÁO: Có nhiều tài khoản trùng tên "${acc.username}". Đang cập nhật ID: ${user._id}`);
                 }
@@ -41,7 +35,6 @@ async function createAccounts() {
                 await user.save();
                 console.log(`✅ ${acc.label}: Cập nhật vai trò thành công; giữ nguyên mật khẩu hiện tại.`);
             } else {
-                // Tạo mới
                 console.log(`🆕 Đang tạo mới tài khoản "${acc.username}"...`);
                 const generatedPassword = generatePassword();
                 const hashedPassword = await bcrypt.hash(generatedPassword, 10);
@@ -54,12 +47,13 @@ async function createAccounts() {
                 console.log(`✅ ${acc.label}: Tạo mới thành công! (User: ${acc.username} / Pass mới: ${generatedPassword})`);
             }
         }
-
     } catch (error) {
-        console.error('Lỗi:', error);
+        console.error('Lỗi:', error.message);
         process.exitCode = 1;
     } finally {
-        await mongoose.disconnect();
+        if (mongoose.connection.readyState !== 0) {
+            await mongoose.disconnect();
+        }
     }
 }
 

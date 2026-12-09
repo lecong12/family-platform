@@ -3,21 +3,7 @@ const express = require('express');
 const path = require('path');
 const mongoose = require('mongoose');
 const cors = require('cors');
-
-const connectDB = async () => {
-    const mongoUri = process.env.MONGO_URI;
-
-    if (!mongoUri) {
-        throw new Error('MONGO_URI is not configured.');
-    }
-
-    if (mongoose.connection.readyState === 1) return;
-
-    console.log('🔌 Đang kết nối tới Database...');
-    await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
-    console.log('✅ MongoDB Connected');
-    console.log(`💽 Đang sử dụng Database: "${mongoose.connection.name}"`);
-};
+const { connectDB, EXPECTED_DB_NAME } = require('./utils/database');
 
 const apiRouter = require('./routes/api');
 const authRouter = require('./routes/auth');
@@ -70,11 +56,10 @@ app.use(express.static(publicPath, {
 
 app.get('/health', (req, res) => {
     const dbState = mongoose.connection.readyState;
-    if (dbState === 1) {
-        res.status(200).json({ status: 'UP', db: 'Connected' });
-    } else {
-        res.status(503).json({ status: 'DOWN', db: 'Disconnected' });
+    if (dbState === 1 && mongoose.connection.name === EXPECTED_DB_NAME) {
+        return res.status(200).json({ status: 'UP', db: 'Connected' });
     }
+    return res.status(503).json({ status: 'DOWN', db: 'Disconnected' });
 });
 
 app.get('/status', (req, res) => {
@@ -83,24 +68,27 @@ app.get('/status', (req, res) => {
 
     res.json({
         database: states[dbState] || 'Unknown',
+        database_name: dbState === 1 ? mongoose.connection.name : null,
         routers: { auth: 'OK', api: 'OK' },
-        mongo_uri_configured: !!process.env.MONGO_URI,
+        mongo_uri_configured: Boolean(process.env.MONGO_URI),
         port: PORT
     });
 });
 
 const checkDBConnected = async (req, res, next) => {
-    if (mongoose.connection.readyState === 1) return next();
+    if (mongoose.connection.readyState === 1 && mongoose.connection.name === EXPECTED_DB_NAME) {
+        return next();
+    }
 
     try {
-        console.log('⏳ Đang chờ kết nối Database (Cold Start)...');
+        console.log('⏳ Đang kết nối Database (request/cold start)...');
         await connectDB();
-        next();
+        return next();
     } catch (error) {
-        res.status(503).json({
-            message: 'Lỗi kết nối Database. Hãy kiểm tra IP Whitelist trên MongoDB Atlas.',
-            error: error.message,
-            hint: 'Vào MongoDB Atlas > Network Access > Add IP Address > Allow Access from Anywhere (0.0.0.0/0)'
+        console.error('❌ MongoDB connection failed:', error.message);
+        return res.status(503).json({
+            message: 'Cơ sở dữ liệu hiện không khả dụng. Vui lòng thử lại sau.',
+            code: 'DATABASE_UNAVAILABLE'
         });
     }
 };
@@ -146,40 +134,36 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(publicPath, 'index.html'));
 });
 
-connectDB().catch(error => {
-    console.error('⚠️ Lỗi kết nối ban đầu (Server vẫn chạy):', error.message);
-});
-
-const gracefulShutdown = () => {
+const gracefulShutdown = async () => {
     console.log('🛑 Đang dừng server (SIGTERM/SIGINT)...');
-    if (mongoose.connection.readyState === 1) {
-        mongoose.connection.close(false).then(() => {
+    try {
+        if (mongoose.connection.readyState !== 0) {
+            await mongoose.connection.close(false);
             console.log('✅ MongoDB connection closed.');
-            process.exit(0);
-        });
-    } else {
+        }
+    } finally {
         process.exit(0);
     }
 };
 
 if (require.main === module) {
-    const server = app.listen(PORT, '0.0.0.0', () => {
-        console.log(`🚀 Server đang chạy tại cổng ${PORT}`);
-        console.log(`👉 Truy cập web tại: http://localhost:${PORT}`);
+    connectDB().then(() => {
+        const server = app.listen(PORT, '0.0.0.0', () => {
+            console.log(`🚀 Server đang chạy tại cổng ${PORT}`);
+            console.log(`👉 Truy cập web tại: http://localhost:${PORT}`);
+        });
 
-        if (!process.env.MONGO_URI) {
-            console.warn('⚠️ CẢNH BÁO: Chưa tìm thấy biến MONGO_URI.');
-        } else {
-            console.log('✅ Tìm thấy biến môi trường MONGO_URI');
-        }
-
-        if (process.env.GOOGLE_SHEET_ID) {
-            console.log('✅ Tìm thấy cấu hình Google Sheets');
-        }
+        process.on('SIGTERM', gracefulShutdown);
+        process.on('SIGINT', gracefulShutdown);
+    }).catch(error => {
+        console.error('❌ Không thể khởi động ứng dụng vì MongoDB chưa sẵn sàng:', error.message);
+        process.exit(1);
     });
-
-    process.on('SIGTERM', gracefulShutdown);
-    process.on('SIGINT', gracefulShutdown);
+} else {
+    // Vercel/serverless: initiate a warm connection; API middleware retries if this attempt fails.
+    connectDB().catch(error => {
+        console.error('⚠️ MongoDB initial connection failed; requests will retry:', error.message);
+    });
 }
 
 process.on('uncaughtException', error => {
