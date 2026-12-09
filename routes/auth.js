@@ -145,15 +145,24 @@ router.get('/google/callback', async (req, res) => {
             return res.redirect('/login.html?oauth_error=email_not_verified');
         }
 
-        let user = await User.findOne({
-            $or: [{ googleSubject: String(profile.sub) }, { email }]
-        });
-        if (user && user.googleSubject && user.googleSubject !== String(profile.sub)) {
-            return res.redirect('/login.html?oauth_error=identity_conflict');
+        // Resolve the immutable Google subject first. Never silently attach a Google
+        // identity to a legacy password account just because the visible email matches.
+        let user = await User.findOne({ googleSubject: String(profile.sub) });
+        if (!user) {
+            const legacyUser = await User.findOne({ email });
+            if (legacyUser && !legacyUser.googleSubject) {
+                const redirect = new URL('/link-google-account.html', getCallbackUrl(req));
+                redirect.searchParams.set('google_subject', String(profile.sub));
+                redirect.searchParams.set('email', email);
+                return res.redirect(redirect.pathname + redirect.search);
+            }
+            if (legacyUser && legacyUser.googleSubject !== String(profile.sub)) {
+                return res.redirect('/login.html?oauth_error=identity_conflict');
+            }
         }
 
         if (!user) {
-            const generatedUsername = 'google_' + crypto.createHash('sha256').update(email).digest('hex').slice(0, 16);
+            const generatedUsername = 'google_' + crypto.createHash('sha256').update(String(profile.sub)).digest('hex').slice(0, 16);
             user = new User({
                 username: generatedUsername,
                 email,
@@ -166,17 +175,13 @@ router.get('/google/callback', async (req, res) => {
                 accessApproved: false
             });
         } else {
-            // Existing account is linked by exact email returned from Google's verified OIDC claim.
             user.email = email;
-            user.googleSubject = String(profile.sub);
             user.authProvider = 'google';
             if (!user.displayName && profile.name) user.displayName = String(profile.name).slice(0, 160);
             if (!user.avatarUrl && typeof profile.picture === 'string') user.avatarUrl = profile.picture;
         }
         await user.save();
 
-        // Google authenticates the identity and establishes an email-to-user link.
-        // It does not automatically grant membership or genealogy access.
         const isSuperAdmin = user.platformRole === 'super_admin';
 
         // Existing users may link their old account through the same verified email.
