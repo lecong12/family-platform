@@ -307,67 +307,13 @@ router.post('/google/exchange', async (req, res) => {
     }
 });
 
-// Local username/password login retained temporarily for migration and Super Admin recovery.
-router.post('/login', async (req, res) => {
-    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    if (!username || !password) {
-        return res.status(400).json({ message: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.' });
-    }
-
-    try {
-        const user = await User.findOne({ username });
-        if (!user) return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu.' });
-
-        const storedPassword = String(user.password || '');
-        const looksLikeBcryptHash = /^\$2[aby]\$\d{2}\$/.test(storedPassword);
-        const isMatch = looksLikeBcryptHash
-            ? await bcrypt.compare(password, storedPassword)
-            : Boolean(storedPassword && storedPassword === password);
-        if (!isMatch) return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu.' });
-
-        // Upgrade old plaintext passwords lazily; the account id and every
-        // existing ClanMembership stay unchanged.
-        if (!looksLikeBcryptHash) {
-            user.password = await bcrypt.hash(password, 10);
-            await user.save();
-        }
-
-        const isSuperAdmin = user.platformRole === 'super_admin';
-        const memberships = isSuperAdmin ? [] : await ClanMembership.find({
-            userId: user._id,
-            status: 'active'
-        }).populate({ path: 'clanId', match: { status: 'active' } }).lean();
-        const accessibleMemberships = memberships.filter(item => item.clanId);
-        const legacyMembership = accessibleMemberships.length === 1 ? accessibleMemberships[0] : null;
-        const issued = issueLoginToken(user, legacyMembership);
-
-        return res.json({
-            message: 'Đăng nhập thành công',
-            token: issued.token,
-            role: issued.role,
-            username: user.username,
-            email: user.email || '',
-            user: {
-                id: String(user._id),
-                username: user.username,
-                email: user.email || '',
-                displayName: user.displayName || '',
-                role: issued.role,
-                inputBranch: issued.inputBranch,
-                platformRole: issued.platformRole
-            },
-            platformRole: issued.platformRole,
-            hasClanAccess: isSuperAdmin || accessibleMemberships.length > 0,
-            needsClanAccess: !isSuperAdmin && accessibleMemberships.length === 0,
-            landingPath: isSuperAdmin ? '/platform.html' : (accessibleMemberships.length ? '/workspaces.html' : '/legacy-access.html'),
-            legacyRole: issued.role,
-            legacyInputBranch: issued.inputBranch
-        });
-    } catch (error) {
-        console.error('Legacy login failed:', error);
-        return res.status(500).json({ message: 'Không thể đăng nhập lúc này. Vui lòng thử lại sau.' });
-    }
+// Username/password sign-in is retired. Existing accounts must link a verified Google identity.
+router.post('/login', (req, res) => {
+    return res.status(410).json({
+        success: false,
+        code: 'GOOGLE_LOGIN_REQUIRED',
+        message: 'Đăng nhập bằng Google là phương thức duy nhất. Nếu bạn đang dùng tài khoản cũ, hãy liên kết tài khoản với Google trước.'
+    });
 });
 
 // Attach the verified Google OIDC subject to the already-authenticated legacy user.

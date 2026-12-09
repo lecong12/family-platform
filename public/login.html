@@ -17,9 +17,7 @@
     <style>
       .google-login{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:48px;margin:0 0 18px;padding:12px 16px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1f2937;font-weight:650;font-size:15px;cursor:pointer}
       .google-login:disabled{opacity:.65;cursor:wait}.google-login img{width:20px;height:20px}
-      .login-divider{display:flex;align-items:center;gap:12px;margin:8px 0 18px;color:#94a3b8;font-size:12px}
-      .login-divider:before,.login-divider:after{content:'';height:1px;flex:1;background:currentColor;opacity:.35}
-      .login-migration-note{margin:14px 0 0;color:#94a3b8;font-size:12px;text-align:center;line-height:1.55}
+      .login-google-only-note{margin:14px 0 0;color:#94a3b8;font-size:13px;text-align:center;line-height:1.6}
       #oauth-error{margin:0 0 14px;color:#dc2626;font-size:13px;line-height:1.5}
     </style>
 </head>
@@ -39,7 +37,7 @@
       <div class="login-form-heading">
         <span class="login-form-icon"><i class="bi bi-person-lock" aria-hidden="true"></i></span>
         <h2 id="login-heading">Đăng nhập</h2>
-        <p>Chọn cách đăng nhập phù hợp với tài khoản của bạn.</p>
+        <p>Đăng nhập an toàn bằng tài khoản Google của bạn.</p>
       </div>
 
       <button type="button" class="google-login" id="google-login" onclick="handleGoogleLogin()">
@@ -47,21 +45,7 @@
         <span id="google-login-label">Tiếp tục với Google</span>
       </button>
       <p id="oauth-error" role="alert" aria-live="assertive" hidden></p>
-      <p class="login-divider">hoặc đăng nhập bằng tài khoản hiện có</p>
-
-      <form id="login-form" class="login-form" onsubmit="event.preventDefault();handleLogin();">
-        <div class="login-field">
-          <label for="username">Tên đăng nhập</label>
-          <div class="login-input-wrap"><i class="bi bi-person" aria-hidden="true"></i><input type="text" id="username" name="username" placeholder="Nhập tên đăng nhập" autocomplete="username" required></div>
-        </div>
-        <div class="login-field">
-          <label for="password">Mật khẩu</label>
-          <div class="login-input-wrap"><i class="bi bi-lock" aria-hidden="true"></i><input type="password" id="password" name="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required><button type="button" class="login-password-toggle" id="passwordVisibility" aria-label="Hiện mật khẩu" aria-pressed="false" onclick="togglePasswordVisibility()"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
-        </div>
-        <button class="btn-login" id="loginSubmit" type="submit"><span>Đăng nhập</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-        <p id="error-msg" class="error" role="alert" aria-live="assertive" hidden></p>
-      </form>
-      <p class="login-migration-note">Tài khoản và mật khẩu cũ vẫn được giữ nguyên. Bạn có thể tiếp tục sử dụng hoặc liên kết email Google đã xác minh khi đăng nhập Google.</p>
+      <p class="login-google-only-note">Sử dụng tài khoản Google đã xác minh để đăng nhập. Nếu tài khoản chưa được cấp quyền, vui lòng liên hệ quản trị viên dòng họ.</p>
       <p class="login-account-help">Chưa có tài khoản? Hãy liên hệ quản trị viên dòng họ để được cấp quyền.</p>
     </div>
     <footer class="login-card-footer"><i class="bi bi-lock-fill" aria-hidden="true"></i><span>Thông tin đăng nhập được bảo mật</span></footer>
@@ -70,7 +54,6 @@
 <script>
 function syncLoginTheme(){const isDark=document.documentElement.classList.contains('dark-mode');document.body.classList.toggle('dark-mode',isDark);const button=document.getElementById('loginThemeToggle');if(!button)return;button.setAttribute('aria-pressed',String(isDark));button.setAttribute('aria-label',isDark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối');button.innerHTML='<i class="bi '+(isDark?'bi-sun':'bi-moon-stars')+'" aria-hidden="true"></i>';}
 function toggleLoginTheme(){const isDark=!document.documentElement.classList.contains('dark-mode');document.documentElement.classList.toggle('dark-mode',isDark);syncLoginTheme();try{localStorage.setItem('theme',isDark?'dark':'light');}catch(e){}}
-function togglePasswordVisibility(){const input=document.getElementById('password'),button=document.getElementById('passwordVisibility');const visible=input.type==='text';input.type=visible?'password':'text';button.setAttribute('aria-pressed',String(!visible));button.setAttribute('aria-label',visible?'Hiện mật khẩu':'Ẩn mật khẩu');button.innerHTML='<i class="bi '+(visible?'bi-eye':'bi-eye-slash')+'" aria-hidden="true"></i>';}
 async function handleGoogleLogin(){
  const button=document.getElementById('google-login'),label=document.getElementById('google-login-label'),error=document.getElementById('oauth-error');
  error.hidden=true;button.disabled=true;label.textContent='Đang chuyển tới Google…';
@@ -79,25 +62,6 @@ async function handleGoogleLogin(){
   const safeNext=next&&next.startsWith('/')&&!next.startsWith('//')&&!next.includes('\\')?next:'/workspaces.html';
   location.href='/api/auth/google?next='+encodeURIComponent(safeNext);
  }catch(e){error.textContent='Không thể bắt đầu đăng nhập Google. Vui lòng thử lại.';error.hidden=false;button.disabled=false;label.textContent='Tiếp tục với Google';}
-}
-async function handleLogin(){
- const username=document.getElementById('username').value,password=document.getElementById('password').value,error=document.getElementById('error-msg'),button=document.getElementById('loginSubmit');
- error.hidden=true;if(!username.trim()||!password){error.textContent='Vui lòng nhập đầy đủ thông tin.';error.hidden=false;return;}
- button.disabled=true;button.innerHTML='<span>Đang đăng nhập...</span><span class="login-spinner" aria-hidden="true"></span>';
- try{
-  const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.message||data.error||'Đăng nhập thất bại.');
-  localStorage.setItem('token',data.token);
-  const user=data.user||data;
-  if(user.role)localStorage.setItem('userRole',user.role);
-  localStorage.setItem('inputBranch',user.inputBranch||'');
-  if(user.username)localStorage.setItem('userName',user.username);
-  if(data.email||user.email)localStorage.setItem('userEmail',data.email||user.email);
-  if(data.platformRole||user.platformRole)localStorage.setItem('platformRole',data.platformRole||user.platformRole);
-  location.href=data.landingPath||((data.platformRole||user.platformRole)==='super_admin'?'/platform.html':(data.needsClanAccess?'/legacy-access.html':'/workspaces.html'));
- }catch(e){error.textContent=e.message||'Không thể kết nối máy chủ. Vui lòng thử lại.';error.hidden=false;}
- finally{button.disabled=false;button.innerHTML='<span>Đăng nhập</span><i class="bi bi-arrow-right" aria-hidden="true"></i>';}
 }
 syncLoginTheme();
 const oauthErrors={invalid_state:'Phiên xác thực Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',not_configured:'Đăng nhập Google chưa được cấu hình. Vui lòng liên hệ quản trị viên.',email_not_verified:'Google chưa xác minh địa chỉ email này.',identity_conflict:'Email Google này đã được liên kết với một tài khoản khác. Vui lòng liên hệ quản trị viên.',not_invited:'Email này đã xác thực Google nhưng chưa được cấp quyền vào dòng họ nào. Hãy liên hệ chủ dòng họ.',google_invalid_client:'Google OAuth Client ID hoặc Client Secret trên máy chủ không hợp lệ. Kiểm tra lại hai biến GOOGLE_OAUTH_CLIENT_ID và GOOGLE_OAUTH_CLIENT_SECRET trên Vercel.',google_redirect_uri_mismatch:'Địa chỉ Redirect URI gửi tới Google không khớp với cấu hình OAuth Client. Kiểm tra GOOGLE_OAUTH_REDIRECT_URI trên Vercel và Authorized redirect URIs trong Google Cloud.',google_invalid_grant:'Mã xác thực Google đã hết hạn hoặc đã được sử dụng. Vui lòng bắt đầu đăng nhập lại.',google_auth_failed:'Không thể hoàn tất xác thực Google. Quản trị viên cần kiểm tra nhật ký máy chủ.'};
