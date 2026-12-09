@@ -64,7 +64,6 @@ test('keeps audit logs out of the restore replacement set', () => {
     assert.equal(backupRouter._test.restoreNames.includes('member_audits'), false);
 });
 
-test('fails closed while any included data model has not been tenant-scoped', () => {
-    assert.ok(backupRouter._test.modelsMissingClanId.length > 0);
-    assert.ok(backupRouter._test.modelsMissingClanId.includes('Member'));
+test('keeps backup disabled until every API path has passed tenant-isolation migration', () => {
+    assert.equal(backupRouter._test.tenantDataAccessReady, false);
 });

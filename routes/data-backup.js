@@ -32,8 +32,9 @@ const BackupRecord = mongoose.models.BackupRecord || mongoose.model('BackupRecor
 
 const byCollection = new Map(tenantModels.map(model => [model.collection.collectionName, model]));
 const collectionNames = [...byCollection.keys()].sort();
-// Fail closed: the current legacy data models are not yet tenant-scoped.
-// Never produce an apparently successful but empty/incomplete clan backup.
+// Keep backup/restore disabled until every API path and legacy record has passed tenant-isolation migration.
+// Adding clanId to schemas alone does not make the application tenant-safe.
+const tenantDataAccessReady = process.env.TENANT_DATA_ACCESS_READY === 'true';
 const modelsMissingClanId = tenantModels
     .filter(model => !model.schema.path('clanId'))
     .map(model => model.modelName);
@@ -161,12 +162,13 @@ async function buildBackup(req) {
 
 router.use(auth, requireClanContext, requireClanRole('clan_owner'));
 router.use((req, res, next) => {
-    if (modelsMissingClanId.length) {
+    if (!tenantDataAccessReady || modelsMissingClanId.length) {
         return res.status(503).json({
             success: false,
             code: 'TENANT_BACKUP_NOT_READY',
-            message: 'Chức năng sao lưu/phục hồi đang tạm khóa để bảo vệ dữ liệu. Các mô hình dữ liệu chưa được phân vùng theo dòng họ: ' + modelsMissingClanId.join(', ') + '. Không có dữ liệu nào bị thay đổi.',
-            blocked_models: modelsMissingClanId
+            message: 'Chức năng sao lưu/phục hồi đang tạm khóa đến khi hoàn tất cách ly dữ liệu ở toàn bộ API và dữ liệu cũ. Không có dữ liệu nào bị thay đổi.',
+            blocked_models: modelsMissingClanId,
+            tenant_data_access_ready: tenantDataAccessReady
         });
     }
     return next();
@@ -297,5 +299,5 @@ router.post('/restore', async (req, res) => {
     }
 });
 
-router._test = { validateBackup, checksum, encode, decode, collectionNames, restoreNames, modelsMissingClanId, readEncodedObjectId };
+router._test = { validateBackup, checksum, encode, decode, collectionNames, restoreNames, modelsMissingClanId, readEncodedObjectId, tenantDataAccessReady };
 module.exports = router;
