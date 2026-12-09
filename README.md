@@ -5,8 +5,7 @@
 - Quản lý hồ sơ thành viên, ảnh và thông tin cuộc đời.
 - Quản lý quan hệ cha, mẹ, vợ/chồng và con.
 - Hiển thị cây gia phả theo thế hệ.
-- Tra cứu thành viên và quan hệ gia đình.
-- Quản lý nội dung sổ gia phả đ
+- Tra cứu thành viên và q nội dung sổ gia phả đ
 ### Tin tức và tư liệ
 =======
 ### Tin tức 
