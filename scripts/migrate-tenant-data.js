@@ -4,6 +4,7 @@
 // Mapping JSON: { "<collection>": { "<document _id>": "<Clan ObjectId>" } }
 const fs = require('node:fs');
 const path = require('node:path');
+require('dotenv').config({ path: path.resolve(process.cwd(), '.env') });
 const mongoose = require('mongoose');
 
 const collections = [
