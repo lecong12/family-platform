@@ -42,9 +42,9 @@
 | Giao diện | Tabler |
 | Đồ họa | D3 và các bộ hiển thị phả đồ |
 | PDF | 
-- Git
 
-### Chạy local.
+
+### Chạy local
 86586
 ```bash
 git clone https://github.com/lecong12/family-app.git
