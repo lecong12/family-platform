@@ -77,7 +77,15 @@ test('tenant workspace browser scripts parse cleanly',()=>{
  }
 });
 
-test('tenant ownership migration script parses without running against a database',()=>{
+
+test('tenant migration covers every scoped collection and required compound indexes',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
+ for(const collection of ['activities','members','archive_items','clan_book_contents','contributionrequests','mapfeatures','member_sequences','member_timeline_milestones','posts','member_audits'])
+  assert.ok(source.includes("'" + collection + "'"),'missing migration collection '+collection);
+ for(const index of ["{clanId:1,id:1}","{clanId:1,short_id:1}","{clanId:1,key:1}","{clanId:1,member_id:1,year:1,sort_order:1}"])
+  assert.ok(source.includes(index),'missing tenant index '+index);
+});
+\ntest('tenant ownership migration script parses without running against a database',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'migrate-tenant-data.js'}));
 });
