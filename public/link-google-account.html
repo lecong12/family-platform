@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Liên kết email Google</title>
+<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#0f172a;color:#e5e7eb;font:16px system-ui,sans-serif}main{width:min(500px,100%);padding:28px;border:1px solid #334155;border-radius:18px;background:#172033}h1{font-size:22px;margin:0 0 12px}p{color:#aab8cc;line-height:1.6}label{display:block;margin:14px 0 6px}input{width:100%;padding:12px;border:1px solid #475569;border-radius:9px;background:#0f172a;color:white}button{margin-top:18px;border:0;border-radius:9px;padding:12px 16px;background:#16a34a;color:white;font-weight:700;cursor:pointer;width:100%}.error{color:#fca5a5}.success{color:#86efac}</style></head><body><main>
+<h1>Liên kết Google với tài khoản cũ</h1>
+<p>Chức năng này giữ nguyên mã tài khoản, vai trò và các dòng họ bạn đã tham gia. Hãy xác minh quyền sở hữu tài khoản cũ bằng mật khẩu trước khi gắn email Google.</p>
+<label for="email">Google email đã xác minh</label><input id="email" type="email" autocomplete="email" required>
+<label for="password">Mật khẩu tài khoản cũ</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="link">Liên kết tài khoản</button><p id="message" role="status"></p>
+</main><script>
+const token=localStorage.getItem('token');if(!token)location.href='/login.html';
+document.getElementById('email').value=localStorage.getItem('userEmail')||'';
+document.getElementById('link').onclick=async()=>{
+ const button=document.getElementById('link'),message=document.getElementById('message');
+ const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
+ message.textContent='';message.className='';
+ button.disabled=true;button.textContent='Đang xác minh…';
+ try{
+  const response=await fetch('/api/auth/google/link-existing',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({email,password})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.success)throw new Error(data.message||'Không thể liên kết tài khoản.');
+  localStorage.setItem('userEmail',data.user.email);
+  message.className='success';message.textContent=data.message;
+  document.getElementById('password').value='';
+ }catch(error){message.className='error';message.textContent=error.message||'Lỗi liên kết tài khoản.';}
+ finally{button.disabled=false;button.textContent='Liên kết tài khoản';}
+};
+</script></body></html>
