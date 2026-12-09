@@ -74,7 +74,8 @@ test('tenant workspace browser scripts parse cleanly',()=>{
   assert.doesNotThrow(()=>new vm.Script(script,{filename:file}));
  }
 });
-\ntest('tenant ownership migration script parses without running against a database',()=>{
+
+test('tenant ownership migration script parses without running against a database',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../scripts/migrate-tenant-data.js'),'utf8');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'migrate-tenant-data.js'}));
 });
