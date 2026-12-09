@@ -80,6 +80,14 @@ function run() {
         throw new Error('Nguồn có clanId khác trong ' + name + '; dừng để tránh trộn dữ liệu.');
       }
       decoded.clanId = { $familyType: 'ObjectId', value: clanId };
+      // Legacy string _id values are global in MongoDB and would collide across tenants.
+      // Preserve sequence identity in key; use fresh ObjectIds for tenant-local documents.
+      if (name === 'member_sequences') {
+        decoded.key = decoded.key || String(decoded._id);
+        decoded._id = { $familyType: 'ObjectId', value: crypto.randomBytes(12).toString('hex') };
+      } else if (name === 'clan_book_contents') {
+        decoded._id = { $familyType: 'ObjectId', value: crypto.randomBytes(12).toString('hex') };
+      }
       return decoded;
     });
     counts[name] = rows.length;
