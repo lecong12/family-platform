@@ -1,9 +1,6 @@
 # Family App - Quản lý gia phả họ Lê Công. Linh An
 
-Ứng dụng web quản lý thành viên, quan hệ gia đình, cây gia phả, sổ gia phả, tin tức, sự kiện và kho tư liệu của dòng họ Lê Công.
-
-## Ch
-### Gia phả
+Ứng dụng web quản lý thành viên, quan hệ gia đình, cây gia phả, sổ gia phả, tin tức, sự kiện và kho tư liệu của dòng họ Lê 
 
 - Quản lý hồ sơ thành viên, ảnh và thông tin cuộc đời.
 - Quản lý quan hệ cha, mẹ, vợ/chồng và con.
