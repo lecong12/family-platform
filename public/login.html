@@ -1,54 +1,60 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng nhập - Nền tảng Gia Phả Số</title>
-    <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#111827">
-    <link rel="icon" type="image/svg+xml" href="/icons/app-icon.svg">
-    <script>
-        try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark-mode'); } catch (e) {}
-    </script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/style.css?v=20261123-mobile-highlight">
-    <link rel="stylesheet" href="/ui-redesign.css?v=20261125-login-bg-harmonized">
-    <style>
-      .google-login{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:48px;margin:0 0 18px;padding:12px 16px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1f2937;font-weight:650;font-size:15px;cursor:pointer}
-      .google-login:disabled{opacity:.65;cursor:wait}.google-login img{width:20px;height:20px}
-      .login-google-only-note{margin:14px 0 0;color:#94a3b8;font-size:13px;text-align:center;line-height:1.6}
-      #oauth-error{margin:0 0 14px;color:#dc2626;font-size:13px;line-height:1.5}
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10243b">
+  <meta name="description" content="Nền tảng Gia Phả Số — gìn giữ cội nguồn, kết nối các thế hệ.">
+  <title>Đăng nhập · Nền tảng Gia Phả Số</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/app-icon.svg">
+  <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark-mode')}catch(e){}</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/style.css?v=20261209-login-refresh">
+  <link rel="stylesheet" href="/ui-redesign.css?v=20261209-login-refresh">
 </head>
 <body class="login-page">
 <script>if(document.documentElement.classList.contains('dark-mode'))document.body.classList.add('dark-mode');</script>
-<main class="login-layout">
-  <section class="login-brand-panel" aria-label="Nền tảng Gia Phả Số">
-    <div class="login-brand-mark"><i class="bi bi-diagram-3" aria-hidden="true"></i></div>
-    <p class="login-brand-eyebrow">NỀN TẢNG GIA PHẢ SỐ</p>
-    <h1>Kết nối cội nguồn</h1>
-    <p class="login-brand-copy">Không gian số riêng biệt cho mỗi dòng họ, lưu giữ lịch sử và kết nối các thế hệ.</p>
-    <div class="login-brand-footer"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Mỗi dòng họ một không gian dữ liệu độc lập</span></div>
-  </section>
-  <section class="login-form-panel" aria-labelledby="login-heading">
-    <button type="button" class="login-theme-toggle" id="loginThemeToggle" aria-label="Chuyển đổi giao diện tối hoặc sáng" aria-pressed="false" onclick="toggleLoginTheme()"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
-    <div class="login-form-content">
-      <div class="login-form-heading">
-        <span class="login-form-icon"><i class="bi bi-person-lock" aria-hidden="true"></i></span>
-        <h2 id="login-heading">Đăng nhập</h2>
-        <p>Đăng nhập an toàn bằng tài khoản Google của bạn.</p>
-      </div>
-
-      <button type="button" class="google-login" id="google-login" onclick="handleGoogleLogin()">
-        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.99 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/></svg>
-        <span id="google-login-label">Tiếp tục với Google</span>
-      </button>
-      <p id="oauth-error" role="alert" aria-live="assertive" hidden></p>
-      <p class="login-google-only-note">Sử dụng tài khoản Google đã xác minh để đăng nhập. Nếu tài khoản chưa được cấp quyền, vui lòng liên hệ quản trị viên dòng họ.</p>
-      <p class="login-account-help">Chưa có tài khoản? Hãy liên hệ quản trị viên dòng họ để được cấp quyền.</p>
+<main class="login-shell">
+  <section class="login-story" aria-label="Giới thiệu Nền tảng Gia Phả Số">
+    <div class="login-story-top">
+      <a class="login-brand" href="/" aria-label="Nền tảng Gia Phả Số">
+        <span class="login-brand-symbol"><i class="bi bi-diagram-3-fill" aria-hidden="true"></i></span>
+        <span><strong>GIA PHẢ SỐ</strong><small>NỀN TẢNG KẾT NỐI DÒNG HỌ</small></span>
+      </a>
+      <span class="login-version"><i class="bi bi-shield-lock" aria-hidden="true"></i> KHÔNG GIAN RIÊNG TƯ</span>
     </div>
-    <footer class="login-card-footer"><i class="bi bi-lock-fill" aria-hidden="true"></i><span>Thông tin đăng nhập được bảo mật</span></footer>
+    <div class="login-story-main">
+      <span class="login-overline"><span></span> GÌN GIỮ GIÁ TRỊ NGUỒN CỘI</span>
+      <h1>Mỗi dòng họ<br><em>một câu chuyện</em><br>trường tồn.</h1>
+      <p>Lưu giữ gia phả, tư liệu và ký ức qua nhiều thế hệ. Kết nối thành viên trong một không gian số riêng biệt, an toàn và bền vững.</p>
+      <div class="login-story-points">
+        <div><i class="bi bi-diagram-3" aria-hidden="true"></i><span><b>Phả hệ mạch lạc</b><small>Kết nối các thế hệ, chi ngành</small></span></div>
+        <div><i class="bi bi-archive" aria-hidden="true"></i><span><b>Tư liệu được gìn giữ</b><small>Lịch sử, hình ảnh và di sản</small></span></div>
+        <div><i class="bi bi-people" aria-hidden="true"></i><span><b>Cộng đồng gắn kết</b><small>Một không gian chung cho dòng họ</small></span></div>
+      </div>
+    </div>
+    <div class="login-story-bottom"><span>“Uống nước nhớ nguồn”</span><span>GÌN GIỮ HÔM NAY · TRAO TRUYỀN MAI SAU</span></div>
+    <div class="login-ornament login-ornament-one"></div><div class="login-ornament login-ornament-two"></div>
+  </section>
+  <section class="login-access" aria-labelledby="login-heading">
+    <button type="button" class="login-theme-toggle" id="loginThemeToggle" aria-label="Chuyển đổi giao diện tối hoặc sáng" aria-pressed="false" onclick="toggleLoginTheme()"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+    <div class="login-access-inner">
+      <div class="login-mobile-brand"><span class="login-brand-symbol"><i class="bi bi-diagram-3-fill" aria-hidden="true"></i></span><strong>GIA PHẢ SỐ</strong></div>
+      <div class="login-heading-kicker">CHÀO MỪNG QUAY TRỞ LẠI</div>
+      <h2 id="login-heading">Đăng nhập</h2>
+      <p class="login-intro">Truy cập không gian gia phả của dòng họ bạn.</p>
+      <div class="login-divider"><span>ĐĂNG NHẬP AN TOÀN</span></div>
+      <button type="button" class="google-login" id="google-login" onclick="handleGoogleLogin()">
+        <svg viewBox="0 0 48 48" width="21" height="21" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.99 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/></svg>
+        <span id="google-login-label">Tiếp tục với Google</span><i class="bi bi-arrow-up-right login-google-arrow" aria-hidden="true"></i>
+      </button>
+      <p id="oauth-error" class="login-oauth-error" role="alert" aria-live="assertive" hidden></p>
+      <div class="login-trust"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Tài khoản Google đã xác minh<br><small>Chỉ thành viên được cấp quyền mới có thể truy cập.</small></span></div>
+      <p class="login-account-help">Chưa được cấp quyền? Vui lòng liên hệ quản trị viên dòng họ để được hỗ trợ.</p>
+    </div>
+    <footer class="login-access-footer"><span><i class="bi bi-lock-fill" aria-hidden="true"></i> Kết nối được bảo vệ</span><span>© 2026 Nền tảng Gia Phả Số</span></footer>
   </section>
 </main>
 <script>
