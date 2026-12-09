@@ -39,6 +39,9 @@ test('converts source backup into an isolated Họ Lê Công backup without chan
   assert.equal(output.clanName, 'Họ Lê Công');
   assert.equal(output.clanSlug, 'ho-le-cong');
   assert.equal(output.collections.members[0].id, 1001);
+  assert.equal(output.collections.member_sequences[0].key, 'record-member_sequences');
+  assert.match(output.collections.member_sequences[0]._id.value, /^[a-f0-9]{24}$/);
+  assert.match(output.collections.clan_book_contents[0]._id.value, /^[a-f0-9]{24}$/);
   assert.equal(output.collections.members[0].clanId.value, '64b000000000000000000001');
   assert.equal(output.checksum, checksum(output));
 });
