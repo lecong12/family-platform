@@ -40,8 +40,7 @@
 | Xác thực | JSON Web Token, bcryptjs |
 | Frontend | HTML, CSS, JavaScript trong `public/` |
 | Giao diện | Tabler |
-| Đồ họa | D3 và các bộ hiển  phả đồ |
-| PDF | 
+| Đồ họa | D3 và các bộ hiển  phả đồ 
 
 
 ### Chạy local
