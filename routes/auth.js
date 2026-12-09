@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs'); // Thêm thư viện để kiểm tra mật khẩu mã hóa
-const User = require('../models/User'); // Import model User
-const auth = require('../middleware/auth'); // Import middleware xác thực
+const bcrypt = require('bcryptjs');
+const User = require('../models/User');
+const auth = require('../middleware/auth');
 const { BRANCHES, getPermissions } = require('../utils/permissions');
 const { canViewGenealogy } = require('../utils/access-policy');
 const { generatePassword, isValidPassword } = require('../utils/password');
@@ -19,49 +19,88 @@ router.post('/register', (req, res) => {
 
 // Route: POST /api/auth/login
 router.post('/login', async (req, res) => {
-    const { username, password } = req.body;
+    const username = typeof req.body?.username === 'string'
+        ? req.body.username.trim()
+        : '';
+    const password = typeof req.body?.password === 'string'
+        ? req.body.password
+        : '';
+
+    if (!username || !password) {
+        return res.status(400).json({ message: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.' });
+    }
 
     try {
+        // Usernames are case-sensitive by default; trimming avoids accidental whitespace mismatch.
         const user = await User.findOne({ username });
-        
         if (!user) {
-            return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu' });
+            return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu.' });
         }
 
-        let isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch && user.password === password) {
-            isMatch = true;
+        let isMatch = false;
+        const storedPassword = String(user.password || '');
+        const looksLikeBcryptHash = /^\$2[aby]\$\d{2}\$/.test(storedPassword);
+
+        if (looksLikeBcryptHash) {
+            isMatch = await bcrypt.compare(password, storedPassword);
+        } else if (storedPassword && storedPassword === password) {
+            // One-time migration for legacy plaintext passwords.
             user.password = await bcrypt.hash(password, 10);
             await user.save();
+            isMatch = true;
         }
 
         if (!isMatch) {
-            return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu' });
+            return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu.' });
         }
 
         const permissions = getPermissions(user);
-        if (!canViewGenealogy(user)) {
-            return res.status(403).json({
-                message: 'Tài khoản chưa được quản trị viên cấp quyền xem gia phả.'
+        const platformRole = user.platformRole || 'user';
+        const isSuperAdmin = platformRole === 'super_admin';
+
+        // Platform administrators authenticate to the platform independently of clan membership.
+        if (!isSuperAdmin && !canViewGenealogy(user)) {
+            const ClanMembership = require('../models/ClanMembership');
+            const hasActiveMembership = await ClanMembership.exists({
+                userId: user._id,
+                status: 'active'
             });
+            if (!hasActiveMembership) {
+                return res.status(403).json({
+                    message: 'Tài khoản chưa được cấp quyền truy cập dòng họ. Vui lòng liên hệ quản trị viên.'
+                });
+            }
         }
 
-        // QUAN TRỌNG: Thêm 'role' vào payload của Token để middleware adminOnly hoạt động
         const { role, inputBranch } = permissions;
-        const platformRole = user.platformRole || 'user';
-        const token = jwt.sign({ username: user.username, id: user._id, role, inputBranch, platformRole }, JWT_SECRET, { expiresIn: '30d' });
-        res.json({
+        const token = jwt.sign({
+            username: user.username,
+            id: String(user._id),
+            role: isSuperAdmin ? 'owner' : role,
+            inputBranch: isSuperAdmin ? null : inputBranch,
+            platformRole
+        }, JWT_SECRET, { expiresIn: '30d' });
+
+        return res.json({
             message: 'Đăng nhập thành công',
             token,
-            role,
+            role: isSuperAdmin ? 'owner' : role,
             username: user.username,
-            user: { id: user._id, username: user.username, role, inputBranch, platformRole },
+            user: {
+                id: String(user._id),
+                username: user.username,
+                role: isSuperAdmin ? 'owner' : role,
+                inputBranch: isSuperAdmin ? null : inputBranch,
+                platformRole
+            },
             platformRole,
-            landingPath: platformRole === 'super_admin' ? '/platform.html' : '/'
+            landingPath: isSuperAdmin ? '/platform.html' : '/'
         });
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Lỗi server khi đăng nhập' });
+        console.error('Lỗi đăng nhập:', err);
+        return res.status(500).json({
+            message: 'Không thể đăng nhập lúc này. Vui lòng thử lại sau.'
+        });
     }
 });
 
@@ -79,7 +118,6 @@ const adminOnly = (req, res, next) => {
 // 1. Lấy danh sách tài khoản
 router.get('/users', auth, adminOnly, async (req, res) => {
     try {
-        // Ưu tiên tài khoản admin lên đầu, các tài khoản còn lại theo thứ tự tạo mới đến cũ.
         const users = await User.aggregate([
             { $addFields: { _adminFirst: { $cond: [{ $eq: ['$username', 'admin'] }, 0, 1] } } },
             { $sort: { _adminFirst: 1, _id: -1 } },
@@ -118,16 +156,18 @@ router.post('/users', auth, adminOnly, async (req, res) => {
             return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu mới có quyền tạo tài khoản Quản trị viên hoặc Chủ sở hữu.' });
         }
 
-        const existing = await User.findOne({ username });
+        const normalizedUsername = String(username).trim();
+        if (!normalizedUsername) {
+            return res.status(400).json({ success: false, message: 'Tên đăng nhập không hợp lệ.' });
+        }
+        const existing = await User.findOne({ username: normalizedUsername });
         if (existing) return res.status(400).json({ success: false, message: 'Tên đăng nhập đã tồn tại.' });
 
         const generatedPassword = generatePassword();
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(generatedPassword, salt);
-
-        const newUser = new User({ 
-            username, 
-            password: hashedPassword, 
+        const hashedPassword = await bcrypt.hash(generatedPassword, 10);
+        const newUser = new User({
+            username: normalizedUsername,
+            password: hashedPassword,
             role: assignedRole,
             inputBranch: assignedRole === 'viewer' && inputBranch ? String(inputBranch) : null,
             accessApproved: true
@@ -137,7 +177,7 @@ router.post('/users', auth, adminOnly, async (req, res) => {
         res.json({
             success: true,
             message: 'Tạo tài khoản thành công!',
-            user: { username, role: assignedRole, inputBranch: newUser.inputBranch },
+            user: { username: normalizedUsername, role: assignedRole, inputBranch: newUser.inputBranch },
             generatedPassword
         });
     } catch (err) {
@@ -204,31 +244,23 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
             return res.status(400).json({ success: false, message: 'Quyền nhập liệu theo phái không hợp lệ.' });
         }
 
-        // --- Các quy tắc bảo mật ---
-        // 1. Không cho phép tự sửa vai trò của chính mình
         if (req.user.id === req.params.id && role && userToUpdate.role !== role) {
             return res.status(400).json({ success: false, message: 'Không thể tự thay đổi vai trò của chính mình.' });
         }
-        
-        // 2. Chỉ 'owner' mới có quyền sửa tài khoản 'admin' hoặc 'owner' khác
+
         if ((userToUpdate.role === 'admin' || userToUpdate.role === 'owner') && req.user.role !== 'owner') {
             return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu (Owner) mới có quyền sửa tài khoản Quản trị viên.' });
         }
 
-        // Cập nhật vai trò (nếu có)
         if (role) {
-            // Không cho phép gán quyền 'owner' qua API, trừ khi người thực hiện là 'owner'
             if (role === 'owner' && req.user.role !== 'owner') {
-                 return res.status(403).json({ success: false, message: 'Bạn không có quyền gán vai trò Chủ sở hữu.' });
+                return res.status(403).json({ success: false, message: 'Bạn không có quyền gán vai trò Chủ sở hữu.' });
             }
             userToUpdate.role = role;
             if (role === 'admin' || role === 'owner') userToUpdate.inputBranch = null;
         }
 
-        if (accessApproved !== undefined) {
-            userToUpdate.accessApproved = accessApproved;
-        }
-
+        if (accessApproved !== undefined) userToUpdate.accessApproved = accessApproved;
         if (inputBranch !== undefined && userToUpdate.role !== 'admin' && userToUpdate.role !== 'owner') {
             userToUpdate.inputBranch = inputBranch ? String(inputBranch) : null;
             if (/^branch_[1-4]$/.test(userToUpdate.role)) userToUpdate.role = 'viewer';
@@ -239,8 +271,7 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
             generatedPassword = generatePassword();
             userToUpdate.password = await bcrypt.hash(generatedPassword, 10);
         } else if (password && password.trim() !== '') {
-            const salt = await bcrypt.genSalt(10);
-            userToUpdate.password = await bcrypt.hash(password, salt);
+            userToUpdate.password = await bcrypt.hash(password, 10);
         }
 
         await userToUpdate.save();
@@ -259,14 +290,13 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
 // 3. Xóa tài khoản
 router.delete('/users/:id', auth, adminOnly, async (req, res) => {
     try {
-        // Không cho phép tự xóa chính mình
         if (req.user.id === req.params.id) {
             return res.status(400).json({ success: false, message: 'Không thể tự xóa tài khoản của mình.' });
         }
-        
+
         const userToDelete = await User.findById(req.params.id);
         if (!userToDelete) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
-        
+
         const targetRole = getPermissions(userToDelete).role;
         if (targetRole === 'owner' && req.user.role !== 'owner') {
             return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu (Owner) mới có quyền xóa tài khoản Owner.' });
