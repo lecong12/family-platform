@@ -1,5 +1,45 @@
 const express = require('express');
 const router = express.Router();
+
+// Public reference data: Vietnam's current province/ward directory.
+// Proxy it through this origin so mobile browsers do not depend on a
+// cross-origin request to the third-party data host.
+let administrativeDivisionsCache = null;
+let administrativeDivisionsCacheUntil = 0;
+let administrativeDivisionsInFlight = null;
+router.get('/administrative-divisions', async (req, res) => {
+    res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+    if (administrativeDivisionsCache && Date.now() < administrativeDivisionsCacheUntil) {
+        return res.json(administrativeDivisionsCache);
+    }
+    if (!administrativeDivisionsInFlight) {
+        administrativeDivisionsInFlight = axios.get(
+            'https://api.openadmindata.org/api/v1/countries/vn.json',
+            { timeout: 12000, headers: { Accept: 'application/json' } }
+        ).then(response => {
+            const payload = response.data;
+            const provinces = payload?.data?.province;
+            const wards = payload?.data?.ward;
+            if (!Array.isArray(provinces) || !provinces.length || !Array.isArray(wards) || !wards.length) {
+                throw new Error('Nguồn dữ liệu tỉnh/xã trả về cấu trúc không hợp lệ.');
+            }
+            administrativeDivisionsCache = payload;
+            administrativeDivisionsCacheUntil = Date.now() + 60 * 60 * 1000;
+            return payload;
+        }).finally(() => {
+            administrativeDivisionsInFlight = null;
+        });
+    }
+    try {
+        return res.json(await administrativeDivisionsInFlight);
+    } catch (error) {
+        console.error('Không tải được danh mục đơn vị hành chính:', error.message);
+        return res.status(502).json({
+            success: false,
+            message: 'Máy chủ chưa tải được danh mục tỉnh/thành phố và xã/phường. Vui lòng thử lại.'
+        });
+    }
+});
 const Member = require('../models/Member');
 const MemberTimeline = require('../models/MemberTimeline');
 const { buildDerivedLifeEvents } = require('../utils/member-timeline');
