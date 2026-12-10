@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10243b">
-  <meta name="description" content="Nền tảng Gia Phả Số — gìn giữ cội nguồn, kết nối các thế hệ.">
-  <title>Đăng nhập · Nền tảng Gia Phả Số</title>
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="Family Platform — nền tảng quản lý nhiều dòng họ độc lập.">
+  <title>Đăng nhập · Family Platform</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/icons/app-icon.svg">
   <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark-mode')}catch(e){}</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/style.css?v=20261209-login-refresh">
-  <link rel="stylesheet" href="/ui-redesign.css?v=20261210-login-typography">
+  <link rel="stylesheet" href="/ui-redesign.css?v=20261210-login-typography">\n  <link rel="stylesheet" href="/platform-auth.css?v=20261210-enterprise-identity-v1">
   <style>
     /* Thu gọn khoảng cách giữa ba dòng tiêu đề trang đăng nhập. */
     .login-story-main h1{line-height:.94;margin:18px 0 16px}
@@ -26,30 +26,30 @@
     <div class="login-story-top">
       <a class="login-brand" href="/" aria-label="Nền tảng Gia Phả Số">
         <span class="login-brand-symbol"><i class="bi bi-diagram-3-fill" aria-hidden="true"></i></span>
-        <span><strong>GIA PHẢ SỐ</strong><small>NỀN TẢNG KẾT NỐI DÒNG HỌ</small></span>
+        <span><strong>FAMILY PLATFORM</strong><small>MULTI-CLAN GENEALOGY</small></span>
       </a>
       <span class="login-version"><i class="bi bi-shield-lock" aria-hidden="true"></i> KHÔNG GIAN RIÊNG TƯ</span>
     </div>
     <div class="login-story-main">
-      <span class="login-overline"><span></span> GÌN GIỮ GIÁ TRỊ NGUỒN CỘI</span>
-      <h1>Mỗi dòng họ<br><em>một câu chuyện</em><br>trường tồn.</h1>
-      <p>Lưu giữ gia phả, tư liệu và ký ức qua nhiều thế hệ. Kết nối thành viên trong một không gian số riêng biệt, an toàn và bền vững.</p>
+      <span class="login-overline"><span></span> ONE PLATFORM · MANY FAMILIES</span>
+      <h1>Một nền tảng<br><em>nhiều dòng họ</em><br>độc lập.</h1>
+      <p>Quản lý gia phả, tư liệu và thành viên trên những không gian số tách biệt. Mỗi dòng họ có dữ liệu, tài khoản và quyền truy cập riêng.</p>
       <div class="login-story-points">
         <div><i class="bi bi-diagram-3" aria-hidden="true"></i><span><b>Phả hệ mạch lạc</b><small>Kết nối các thế hệ, chi ngành</small></span></div>
         <div><i class="bi bi-archive" aria-hidden="true"></i><span><b>Tư liệu được gìn giữ</b><small>Lịch sử, hình ảnh và di sản</small></span></div>
         <div><i class="bi bi-people" aria-hidden="true"></i><span><b>Cộng đồng gắn kết</b><small>Một không gian chung cho dòng họ</small></span></div>
       </div>
     </div>
-    <div class="login-story-bottom"><span>“Uống nước nhớ nguồn”</span><span>GÌN GIỮ HÔM NAY · TRAO TRUYỀN MAI SAU</span></div>
+    <div class="login-story-bottom"><span>MULTI-TENANT · SECURE · CONNECTED</span><span>ONE PLATFORM FOR EVERY FAMILY</span></div>
     <div class="login-ornament login-ornament-one"></div><div class="login-ornament login-ornament-two"></div>
   </section>
   <section class="login-access" aria-labelledby="login-heading">
     <button type="button" class="login-theme-toggle" id="loginThemeToggle" aria-label="Chuyển đổi giao diện tối hoặc sáng" aria-pressed="false" onclick="toggleLoginTheme()"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
     <div class="login-access-inner">
-      <div class="login-mobile-brand"><span class="login-brand-symbol"><i class="bi bi-diagram-3-fill" aria-hidden="true"></i></span><strong>GIA PHẢ SỐ</strong></div>
+      <div class="login-mobile-brand"><span class="login-brand-symbol"><i class="bi bi-diagram-3-fill" aria-hidden="true"></i></span><strong>FAMILY PLATFORM</strong></div>
       <div class="login-heading-kicker">CHÀO MỪNG QUAY TRỞ LẠI</div>
       <h2 id="login-heading">Đăng nhập</h2>
-      <p class="login-intro">Truy cập không gian gia phả của dòng họ bạn.</p>
+      <p class="login-intro">Đăng nhập để truy cập các không gian dòng họ được cấp quyền.</p>
       <div class="login-divider"><span>ĐĂNG NHẬP AN TOÀN</span></div>
       <button type="button" class="google-login" id="google-login" onclick="handleGoogleLogin()">
         <svg viewBox="0 0 48 48" width="21" height="21" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.99 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/></svg>
@@ -59,7 +59,7 @@
       <div class="login-trust"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Tài khoản Google đã xác minh<br><small>Chỉ thành viên được cấp quyền mới có thể truy cập.</small></span></div>
       <p class="login-account-help">Chưa được cấp quyền? Vui lòng liên hệ quản trị viên dòng họ để được hỗ trợ. Nếu có tài khoản cũ, hãy đăng nhập Google bằng email đã sử dụng để liên kết tài khoản.</p>
     </div>
-    <footer class="login-access-footer"><span><i class="bi bi-lock-fill" aria-hidden="true"></i> Kết nối được bảo vệ</span><span>© 2026 Nền tảng Gia Phả Số</span></footer>
+    <footer class="login-access-footer"><span><i class="bi bi-lock-fill" aria-hidden="true"></i> Kết nối được bảo vệ</span><span>© 2026 Family Platform</span></footer>
   </section>
 </main>
 <script>
