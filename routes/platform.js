@@ -324,7 +324,7 @@ router.get('/overview', isSuperAdmin, async (req, res) => {
         const clanIds = clans.map(clan => clan._id);
         if (!clanIds.length) {
             return res.json({ success: true, metrics: {
-                totalClans: 0, totalMembers: 0, activeMemberships: 0, totalArchives: 0,
+                totalClans: 0, totalMembers: 0, activeMemberships: 0, activeAccounts: 0, totalArchives: 0,
                 totalPosts: 0, mapFeatures: 0, membersWithLocation: 0, clansWithMembers: 0, sheetsConfigured: 0
             }, statusCounts: { active: 0, pending: 0, suspended: 0, archived: 0 } });
         }
@@ -332,7 +332,7 @@ router.get('/overview', isSuperAdmin, async (req, res) => {
         const db = mongoose.connection.db;
         // Use explicit collection-level aggregation for platform-wide totals.
         // Tenant model hooks intentionally reject unscoped cross-clan queries.
-        const [memberStats, membershipStats, archiveStats, postStats, mapStats, locationStats] = await Promise.all([
+        const [memberStats, membershipStats, accountStats, archiveStats, postStats, mapStats, locationStats] = await Promise.all([
             db.collection('members').aggregate([
                 { $match: inScope },
                 { $group: { _id: '$clanId', total: { $sum: 1 }, located: { $sum: { $cond: [
@@ -341,7 +341,13 @@ router.get('/overview', isSuperAdmin, async (req, res) => {
             ]).toArray(),
             ClanMembership.aggregate([
                 { $match: { clanId: { $in: clanIds }, status: 'active' } },
-                { $group: { _id: '$clanId', total: { $sum: 1 } } }
+                { $group: { _id: '$clanId', users: { $addToSet: '$userId' } } },
+                { $project: { total: { $size: '$users' } } }
+            ]),
+            ClanMembership.aggregate([
+                { $match: { clanId: { $in: clanIds }, status: 'active' } },
+                { $group: { _id: null, users: { $addToSet: '$userId' } } },
+                { $project: { total: { $size: '$users' } } }
             ]),
             db.collection('archive_items').aggregate([
                 { $match: inScope }, { $group: { _id: '$clanId', total: { $sum: 1 } } }
@@ -380,7 +386,8 @@ router.get('/overview', isSuperAdmin, async (req, res) => {
         return res.json({
             success: true,
             metrics: {
-                totalClans: clans.length, totalMembers, activeMemberships, totalArchives,
+                totalClans: clans.length, totalMembers, activeMemberships,
+                activeAccounts: accountStats[0]?.total || 0, totalArchives,
                 totalPosts, mapFeatures, membersWithLocation: locationStats, clansWithMembers,
                 sheetsConfigured: clans.filter(clan => clan.googleSheets?.enabled && clan.googleSheets?.spreadsheetId).length
             },

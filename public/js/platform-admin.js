@@ -11,7 +11,8 @@ function renderOverview(data){
  document.getElementById('kpi-clans').textContent=number(m.totalClans);
  document.getElementById('kpi-clans-note').textContent=number(counts.active||0)+' đang hoạt động · '+number(counts.suspended||0)+' tạm khóa';
  document.getElementById('kpi-members').textContent=number(m.totalMembers);
- document.getElementById('kpi-users').textContent=number(m.activeMemberships);
+ document.getElementById('kpi-users').textContent=number(m.activeAccounts);
+ document.getElementById('kpi-users-note').textContent=number(m.activeMemberships)+' lượt cấp quyền trong các dòng họ';
  document.getElementById('kpi-content').textContent=number((m.totalArchives||0)+(m.totalPosts||0));
  document.getElementById('kpi-content-note').textContent=number(m.totalArchives)+' tư liệu · '+number(m.totalPosts)+' bài viết';
  const statuses=[['Đang hoạt động','active'],['Chờ kích hoạt','pending'],['Tạm khóa','suspended'],['Đã lưu trữ','archived']];
