@@ -698,12 +698,36 @@
             if (!root || !toggle || !label || !menu) return;
             const token = localStorage.getItem('token');
             if (!token) return;
-            const close = () => { menu.hidden = true; toggle.setAttribute('aria-expanded','false'); };
+            const close = () => {
+                menu.hidden = true;
+                toggle.setAttribute('aria-expanded','false');
+                menu.style.position = '';
+                menu.style.left = '';
+                menu.style.top = '';
+                menu.style.right = '';
+                menu.style.width = '';
+            };
+            const positionMobileMenu = () => {
+                if (window.matchMedia('(max-width: 760px)').matches && !menu.hidden) {
+                    const rect = toggle.getBoundingClientRect();
+                    const width = Math.min(360, window.innerWidth - 24);
+                    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+                    menu.style.position = 'fixed';
+                    menu.style.left = left + 'px';
+                    menu.style.right = 'auto';
+                    menu.style.top = (rect.bottom + 8) + 'px';
+                    menu.style.width = width + 'px';
+                }
+            };
             toggle.addEventListener('click', () => {
                 const opening = menu.hidden;
                 menu.hidden = !opening;
                 toggle.setAttribute('aria-expanded', String(opening));
+                if (opening) requestAnimationFrame(positionMobileMenu);
+                else close();
             });
+            window.addEventListener('resize', positionMobileMenu);
+            window.addEventListener('scroll', positionMobileMenu, true);
             document.addEventListener('click', event => { if (!root.contains(event.target)) close(); });
             document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
             try {
