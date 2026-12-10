@@ -92,6 +92,10 @@
                         <button type="button" class="home-back-btn" id="homeBackButton" aria-label="Quay về Dashboard" title="Quay về Dashboard" hidden>
                             <i class="fas fa-arrow-left" aria-hidden="true"></i>
                         </button>
+                        <button type="button" class="platform-overview-btn" id="platformOverviewButton" hidden>
+                            <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+                            <span>Tổng quan nền tảng</span>
+                        </button>
                         <div class="logo"><i class="bi bi-boxes" aria-hidden="true"></i></div>
                         <div class="header-info">
                             <h1>Family Platform</h1>
@@ -672,6 +676,10 @@
     </script>
 
     <style>
+        .platform-overview-btn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:8px 12px;border:1px solid var(--app-border,#475569);border-radius:10px;background:var(--app-surface-2,#1e293b);color:var(--app-text,#f8fafc);font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+        .platform-overview-btn:hover{border-color:var(--app-accent,#20b8c9);background:var(--app-surface-3,#334155)}
+        .platform-overview-btn[hidden]{display:none!important}
+        @media(max-width:760px){.platform-overview-btn{min-height:36px;padding:7px 9px;font-size:11px}.platform-overview-btn span{display:none}}
         /* Bộ chuyển đổi dòng họ đặt trực tiếp trên thanh tiêu đề. */
         #clan-workspace-switcher{display:none!important}
         .clan-switcher{position:relative;display:inline-flex;align-items:center}
@@ -734,6 +742,13 @@
                 const response = await fetch('/api/platform/me/clans', {headers:{Authorization:'Bearer '+token}});
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok || !data.success) throw new Error(data.message || 'Không tải được danh sách dòng họ.');
+                const platformOverviewButton = document.getElementById('platformOverviewButton');
+                if (platformOverviewButton && data.isSuperAdmin === true) {
+                    platformOverviewButton.hidden = false;
+                    platformOverviewButton.addEventListener('click', () => {
+                        window.location.assign('/platform.html');
+                    }, { once: true });
+                }
                 const clans = Array.isArray(data.clans) ? data.clans : [];
                 const activeId = String(localStorage.getItem('activeClanId') || '');
                 const active = clans.find(clan => String(clan._id) === activeId);
