@@ -6,6 +6,38 @@ if(!token){location.href='/login.html'}
 async function api(path,options={}){const response=await fetch('/api/platform'+path,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'Yêu cầu không thành công');return data}
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function setMessage(text,error=false){message.textContent=text||'';message.classList.toggle('error',error)}
+
+async function downloadClanBackup(clanId){
+ const response=await fetch('/api/platform/clans/'+encodeURIComponent(clanId)+'/data-backup',{method:'POST',headers:{Authorization:'Bearer '+token}});
+ if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.message||'Không thể tạo bản sao lưu.')}
+ const backupId=response.headers.get('X-Backup-Id');if(!backupId)throw new Error('Máy chủ không trả mã bản sao lưu; đã dừng thao tác xóa.');
+ const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='family-platform-clan-backup-'+clanId+'-'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);return backupId;
+}
+async function runClanDeletion(button){
+ const card=button.closest('.clan-card'),clanName=card?.querySelector('h3')?.textContent||'';
+ const clanId=button.dataset.manageClan,mode=button.dataset.manageMode;
+ const actionLabel=mode==='members'?'xóa dữ liệu thành viên':mode==='all'?'xóa toàn bộ dữ liệu':'xóa dòng họ';
+ if(!clanId||!clanName)return;
+ if(!window.confirm('Bạn chuẩn bị '+actionLabel+' của '+clanName+'. Hệ thống sẽ tạo và tải bản sao lưu trước. Tiếp tục?'))return;
+ button.disabled=true;setMessage('Đang tạo bản sao lưu đầy đủ cho '+clanName+'…');
+ try{
+  const backupId=await downloadClanBackup(clanId);
+  const typedName=window.prompt('Nhập chính xác tên dòng họ để xác nhận:', '');
+  if(typedName===null)return;
+  const phrase=mode==='clan'?'XOA DONG HO':'XOA DU LIEU';
+  const typedPhrase=window.prompt('Nhập chính xác cụm từ '+phrase+' để tiếp tục:', '');
+  if(typedPhrase===null)return;
+  const endpoint=mode==='clan'?'/delete-clan':'/delete-data';
+  const payload={backupId,confirmName:typedName,confirmation:typedPhrase,...(mode==='clan'?{}:{mode})};
+  const result=await api('/clans/'+encodeURIComponent(clanId)+endpoint,{method:'POST',body:JSON.stringify(payload)});
+  setMessage(result.message||'Đã hoàn tất thao tác.');
+  await load();
+ }catch(error){setMessage(error.message,true)}
+ finally{button.disabled=false}
+}
+
 function renderOverview(data){
  const m=data.metrics||{},counts=data.statusCounts||{};
  document.getElementById('kpi-clans').textContent=number(m.totalClans);
@@ -37,7 +69,7 @@ function renderClans(clans){
    '<p class="clan-description">'+escapeHtml(c.description||'Chưa có mô tả')+'</p>'+
    '<div class="clan-metrics"><div class="clan-metric"><strong>'+number(stats.members)+'</strong><small>Thành viên</small></div><div class="clan-metric"><strong>'+number(stats.memberships)+'</strong><small>Tài khoản</small></div><div class="clan-metric"><strong>'+number(stats.archives)+'</strong><small>Tư liệu</small></div></div>'+
    '<div class="clan-config"><label for="sheet-'+id+'">GOOGLE SHEETS RIÊNG</label><p class="sheet-help">Dán ID bảng tính. Hệ thống sẽ kiểm tra quyền truy cập và xác nhận có đủ hai sheet Data, dData trước khi lưu. Tài khoản dịch vụ cần được chia sẻ quyền Người chỉnh sửa.</p><input id="sheet-'+id+'" value="'+escapeHtml(c.googleSheets?.spreadsheetId||'')+'" placeholder="Dán Spreadsheet ID" autocomplete="off"><div class="actions"><button class="secondary" data-sheet-save="'+id+'">Lưu và kiểm tra kết nối</button></div><p class="sheet-status" id="sheet-status-'+id+'">'+(c.googleSheets?.enabled?'Đã lưu ID cấu hình. Hãy kiểm tra kết nối lại nếu vừa thay đổi quyền chia sẻ.':'Chưa kết nối')+'</p></div>'+
-   '<div class="actions"><button class="secondary" data-members="'+id+'">Tài khoản & phân quyền</button><button class="secondary" data-workspace="'+id+'">Mở không gian</button><button class="'+(status==='active'?'danger':'secondary')+'" data-status="'+id+'" data-next="'+(status==='active'?'suspended':'active')+'">'+(status==='active'?'Tạm khóa':'Kích hoạt')+'</button></div><div id="members-'+id+'" class="members-box" hidden></div></article>';
+   '<div class="actions"><button class="secondary" data-members="'+id+'">Tài khoản & phân quyền</button><button class="secondary" data-workspace="'+id+'">Mở không gian</button><button class="'+(status==='active'?'danger':'secondary')+'" data-status="'+id+'" data-next="'+(status==='active'?'suspended':'active')+'">'+(status==='active'?'Tạm khóa':'Kích hoạt')+'</button></div><div class="data-management"><div class="data-management-title">QUẢN LÝ DỮ LIỆU · CHỈ SUPER ADMIN</div><div class="actions"><button class="secondary" data-manage-clan="'+id+'" data-manage-mode="members">Xóa dữ liệu thành viên</button><button class="danger" data-manage-clan="'+id+'" data-manage-mode="all">Xóa toàn bộ dữ liệu</button><button class="danger" data-manage-clan="'+id+'" data-manage-mode="clan">Xóa dòng họ</button></div><p class="sheet-help">Mỗi thao tác đều tải bản sao lưu JSON trước khi yêu cầu xác nhận. Tài khoản người dùng không bị xóa; tệp ngoài như ảnh Cloudinary không nằm trong bản sao lưu này.</p></div><div id="members-'+id+'" class="members-box" hidden></div></article>';
  }).join('');
 }
 async function load(){
@@ -74,3 +106,7 @@ document.getElementById('cancel-create').onclick=()=>document.getElementById('cr
 document.getElementById('reload').onclick=load;
 document.getElementById('logout').onclick=()=>{['token','userRole','userName','inputBranch'].forEach(k=>localStorage.removeItem(k));location.href='/login.html'};
 load();
+document.getElementById('clans').addEventListener('click',e=>{
+ const button=e.target.closest('[data-manage-clan]');if(!button)return;
+ runClanDeletion(button);
+});
