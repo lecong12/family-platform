@@ -6642,6 +6642,7 @@ function renderSettingsTab() {
                 </form>
                 <div id="managed-user-generated-password" class="managed-user-generated-password" role="status" hidden></div>
                 <div id="managed-users-list" class="managed-users-list"></div>
+                ${isOwner() ? `
                 <div class="managed-users-card-header" style="margin-top:22px"><div><h3>Thành viên đã tham gia</h3><p>Thay đổi vai trò, tạm khóa, khôi phục hoặc gỡ quyền truy cập.</p></div></div>
                 <div id="clan-membership-list" class="managed-users-list"></div>
                 <div class="managed-users-card-header" style="margin-top:22px">
@@ -6654,6 +6655,7 @@ function renderSettingsTab() {
                     <button class="btn-add" type="submit">Gửi lời mời</button>
                 </form>
                 <div id="clan-invitations-list" class="managed-users-list"></div>
+                ` : ''}
             </section>
         ` : ''}
 
