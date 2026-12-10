@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg">
-  <symbol id="fp-icon-platform" viewBox="0 0 192 192"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M96 35 133 55v42c0 27-15 48-37 61-22-13-37-34-37-61V55l37-20Z M77 83h38 M77 101h25"/></g></symbol>
-  <symbol id="fp-icon-clan" viewBox="0 0 192 192"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M42 145V78l54-35 54 35v67H42Z M76 145v-40h40v40 M64 83h.1 M96 70h.1 M128 83h.1"/></g></symbol>
-  <symbol id="fp-icon-members" viewBox="0 0 192 192"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="96" cy="66" r="18"/><path d="M47 145c3-28 19-43 49-43s46 15 49 43 M43 88a15 15 0 0 0 0 29 M149 88a15 15 0 0 1 0 29"/></g></symbol>
-  <symbol id="fp-icon-accounts" viewBox="0 0 192 192"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M96 37 139 54v36c0 28-17 50-43 65-26-15-43-37-43-65V54l43-17Z M75 94l14 14 29-31"/></g></symbol>
-  <symbol id="fp-icon-archive" viewBox="0 0 192 192"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M43 61h106v91H43z M35 42h122v25H35z M70 94h52 M70 115h52"/></g></symbol>
-  <symbol id="fp-icon-monitor" viewBox="0 0 192 192"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="42" y="46" width="108" height="77" rx="7"/><path d="M75 151h42 M96 123v28 M57 97h18l12-25 17 47 13-22h18"/></g></symbol>
-  <symbol id="fp-icon-shield" viewBox="0 0 192 192"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M96 35 140 54v38c0 29-17 51-44 67-27-16-44-38-44-67V54l44-19Z M96 68v55 M69 96h54"/></g></symbol>
-</svg>
