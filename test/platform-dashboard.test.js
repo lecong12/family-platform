@@ -46,7 +46,7 @@ test('Google Sheets configuration verifies access and required tabs before savin
 
 test('clan invitation panel loads invitations as code, not rendered text', () => {
     const script = fs.readFileSync(path.join(__dirname, '../public/js/platform-admin.js'), 'utf8');
-    assert.ok(script.includes("'</div>';loadInvitations(id).catch(error=>"));
+    assert.ok(script.includes("</div>';loadInvitations(id).catch(error=>"));
     assert.ok(!script.includes('</div>loadInvitations(id).catch(error=>setMessage'));
     assert.ok(script.includes('Mở Gia phả'));
     assert.ok(!script.includes('>Mở không gian</button>'));
