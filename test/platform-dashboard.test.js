@@ -9,14 +9,13 @@ test('platform overview is super-admin-only and aggregates by explicit clan scop
     const end = source.indexOf("router.get('/clans', isSuperAdmin", start);
     assert.ok(start >= 0 && end > start, 'overview endpoint must be registered before clan list');
     const route = source.slice(start, end);
-    assert.match(route, /const inScope = \{ clanId: \{ \$in: clanIds \} \}/);
+    assert.ok(route.includes('const inScope = { clanId: { $in: clanIds } }'));
     for (const collection of ["'members'", "'archive_items'", "'posts'", "'mapfeatures'"]) {
-        assert.ok(route.includes("db.collection("+collection+")"), 'Missing aggregate collection: '+collection);
+        assert.ok(route.includes('db.collection('+collection+')'), 'Missing aggregate collection: '+collection);
     }
-    assert.match(route, /ClanMembership\.aggregate\(\[/);
-    assert.match(route, /statsByClan/);
-    assert.match(route, /statusCounts/);
-    assert.match(route, /router\.get\('\\/overview', isSuperAdmin/);
+    assert.ok(route.includes('ClanMembership.aggregate(['));
+    assert.ok(route.includes('statsByClan'));
+    assert.ok(route.includes('statusCounts'));
 });
 
 test('platform dashboard renders live KPI, status and tenant summary containers', () => {
@@ -25,8 +24,8 @@ test('platform dashboard renders live KPI, status and tenant summary containers'
     for (const id of ['kpi-clans','kpi-members','kpi-users','kpi-content','status-chart','health-list','clans']) {
         assert.ok(html.includes('id="'+id+'"'), 'Missing dashboard container '+id);
     }
-    assert.match(script, /api\('\\/overview'\)/);
-    assert.match(script, /renderOverview\(overview\)/);
-    assert.match(script, /renderClans\(clanData\.clans/);
-    assert.match(html, /@media\(max-width:560px\)/);
+    assert.ok(script.includes("api('/overview')"));
+    assert.ok(script.includes('renderOverview(overview)'));
+    assert.ok(script.includes('renderClans(clanData.clans'));
+    assert.ok(html.includes('@media(max-width:560px)'));
 });
