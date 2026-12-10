@@ -148,10 +148,12 @@ function parseGedcom(content) {
             parent.children.push(node); stack[level] = node; stack.length = level + 1;
         }
     }
+    if (!records.some(record => record.tag === 'HEAD')) throw new Error('Tệp GEDCOM thiếu bản ghi HEAD.');
+    if (!records.some(record => record.tag === 'TRLR')) throw new Error('Tệp GEDCOM thiếu bản ghi kết thúc TRLR.');
     const individuals = records.filter(record => record.tag === 'INDI');
     if (!individuals.length) throw new Error('Không tìm thấy hồ sơ INDI trong tệp GEDCOM.');
     if (individuals.length > MAX_GEDCOM_MEMBERS) throw new Error('Tệp GEDCOM vượt giới hạn 5.000 thành viên.');
-    const members = [], idSet = new Set(), idByXref = new Map(), personById = new Map();
+    const members = [], idSet = new Set(), xrefSet = new Set(), idByXref = new Map(), personById = new Map();
     for (const individual of individuals) {
         const customId = gedcomNodeText(gedcomChild(individual, '_ID'));
         const id = customId || gedcomRef(individual.xref);
@@ -160,7 +162,12 @@ function parseGedcom(content) {
         if (!fullName) throw new Error('Hồ sơ thành viên ' + id + ' không có họ tên.');
         if (idSet.has(id)) throw new Error('Tệp GEDCOM có mã thành viên trùng: ' + id + '.');
         idSet.add(id);
-        if (individual.xref) idByXref.set(gedcomRef(individual.xref), id);
+        if (individual.xref) {
+            const xref = gedcomRef(individual.xref);
+            if (xrefSet.has(xref)) throw new Error('Tệp GEDCOM có XREF thành viên trùng: ' + xref + '.');
+            xrefSet.add(xref);
+            idByXref.set(xref, id);
+        }
         const birth = gedcomChild(individual, 'BIRT'), death = gedcomChild(individual, 'DEAT');
         const birthDate = parseGedcomDate(gedcomNodeText(gedcomChild(birth, 'DATE')));
         const deathLunar = gedcomNodeText(gedcomChild(individual, '_DEATH_LUNAR'));
@@ -226,9 +233,12 @@ function parseGedcom(content) {
         if (relatedId && idByXref.has(gedcomRef(relatedId))) member[field] = idByXref.get(gedcomRef(relatedId));
     }
     const relationshipIds = new Set();
-    for (const member of members) for (const field of ['fid', 'mid', 'pid']) {
-        const relatedId = String(member[field] || '').trim();
-        if (relatedId) relationshipIds.add(relatedId);
+    for (const member of members) {
+        if (member.fid && member.fid === member.id) throw new Error('Thành viên không thể tự là cha của chính mình: ' + member.id + '.');
+        if (member.mid && member.mid === member.id) throw new Error('Thành viên không thể tự là mẹ của chính mình: ' + member.id + '.');
+        if (member.pid && member.pid === member.id) throw new Error('Thành viên không thể là vợ/chồng của chính mình: ' + member.id + '.');
+        if (member.fid && member.mid && member.fid === member.mid) throw new Error('Một mã thành viên không thể đồng thời là cha và mẹ: ' + member.id + '.');
+        for (const field of ['fid', 'mid', 'pid']) { const relatedId = String(member[field] || '').trim(); if (relatedId) relationshipIds.add(relatedId); }
     }
     return { members, relationshipIds: [...relationshipIds] };
 }
