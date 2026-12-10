@@ -459,3 +459,53 @@ body.platform-workspace .app-main .member-card :is(.tag-gen,.tag-branch,.tag-inl
   border-radius:999px;
   font-weight:700;
 }
+
+
+/* Dark-mode member cards: deepen blue surfaces and strengthen text contrast. */
+body.platform-workspace.dark-mode .app-main .member-card,
+body.platform-workspace.dark-mode .app-main .member-card.deceased {
+  background:#0b1726!important;
+  border-color:#3a5068!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-header {
+  background:#13243a!important;
+  border-bottom-color:#3a5068!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-tags {
+  background:#0f1e30!important;
+  border-bottom-color:#30445b!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-body {
+  background:#0b1726!important;
+  color:#f1f5f9!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-name,
+body.platform-workspace.dark-mode .app-main .member-card-body :is(p,span,strong,b),
+body.platform-workspace.dark-mode .app-main .member-card-gender {
+  color:#f8fafc!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-body .meta-info,
+body.platform-workspace.dark-mode .app-main .member-card-id {
+  color:#d5e0ed!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-body .jump-link {
+  color:#93c5fd!important;
+  border-bottom-color:#60a5fa!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card :is(.tag,.tag-gen,.tag-branch,.tag-inlaw) {
+  background:#1b3048!important;
+  border-color:#52677f!important;
+  color:#f8fafc!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card .tag-gen {
+  background:#153653!important;
+  color:#dbeafe!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card .tag-branch {
+  background:#173b32!important;
+  color:#d1fae5!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card .tag-inlaw {
+  background:#49301d!important;
+  color:#ffedd5!important;
+}
