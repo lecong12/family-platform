@@ -3680,6 +3680,10 @@ function renderAddMemberFormHTML() {
     </div>
     <div class="modal-body">
         <form id="member-form" onsubmit="event.preventDefault(); saveMember(event.submitter?.dataset?.afterSave || 'close');">
+            <div class="manual-entry-note" role="note" style="display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:12px 14px;border:1px solid rgba(56,189,248,.28);border-radius:12px;background:rgba(56,189,248,.08);color:var(--app-text,#dbeafe);font-size:13px;line-height:1.55;">
+                <i class="fas fa-user-plus" aria-hidden="true" style="color:#38bdf8;margin-top:2px;"></i>
+                <span><strong>Nhập thủ công — không cần GEDCOM.</strong> Mã thành viên được cấp tự động. Có thể nhập cha, mẹ, vợ/chồng để nối quan hệ; nếu chưa rõ, hãy để trống. Dùng <strong>Thêm và Tiếp</strong> để nhập lần lượt nhiều người trong cùng một gia đình.</span>
+            </div>
             <!-- Ảnh đại diện -->
             <div class="avatar-upload-box">
                 <label for="m-avatar" class="avatar-preview" title="Chọn ảnh đại diện">
@@ -4662,6 +4666,25 @@ async function saveMember(afterSave = 'close') {
         alert("Họ tên phải có ít nhất 2 ký tự.");
         nameInput?.focus();
         return;
+    }
+
+    // Cảnh báo hồ sơ có khả năng trùng trước khi thêm thủ công.
+    if (!memberIdForSave) {
+        const normalizedCandidate = normalizeVietnameseSearchText(normalizedName);
+        const candidateBirthYear = (String(birthInput?.value || '').match(/(?:18|19|20|21)[0-9]{2}/) || [])[0] || '';
+        const possibleDuplicates = allMembers.filter(member => {
+            if (normalizeVietnameseSearchText(member.full_name) !== normalizedCandidate) return false;
+            if (member.gender && genderInput?.value && member.gender !== genderInput.value) return false;
+            const existingBirthYear = (String(member.birth_date || '').match(/(?:18|19|20|21)[0-9]{2}/) || [])[0] || '';
+            return !candidateBirthYear || !existingBirthYear || candidateBirthYear === existingBirthYear;
+        });
+        if (possibleDuplicates.length) {
+            const examples = possibleDuplicates.slice(0, 4).map(member =>
+                '• ' + member.full_name + ' (ID ' + member.id + (member.birth_date ? ', ' + member.birth_date : '') + ')'
+            ).join('\n');
+            const more = possibleDuplicates.length > 4 ? '\n… và ' + (possibleDuplicates.length - 4) + ' hồ sơ khác' : '';
+            if (!window.confirm('Có ' + possibleDuplicates.length + ' hồ sơ có thể trùng tên/thông tin:\n' + examples + more + '\n\nBạn đã kiểm tra và vẫn muốn tạo thành viên mới?')) return;
+        }
     }
 
     // Tự động tính đời (Generation) dựa trên cha/mẹ hoặc vợ/chồng
