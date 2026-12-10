@@ -2122,44 +2122,24 @@ function toggleMemberFilterPanel(forceOpen) {
 window.toggleMemberFilterPanel = toggleMemberFilterPanel;
 
 function renderEmptyMembersMockup() {
+    // Dòng họ chưa có thành viên: giữ nguyên thanh công cụ, tuyệt đối không dựng dữ liệu mẫu.
     const header = document.querySelector('#members-tab .members-header');
-    if (header) header.style.display = 'none';
+    if (header) header.style.display = '';
 
     const membersGrid = document.getElementById('membersGrid');
     if (!membersGrid) return;
 
-    const genButtons = [1, 2, 3, 11, 13, 30].map(gen => {
-        const active = gen === 1 ? 'background: #f97316; color: #fff; border-color: #f97316; box-shadow: 0 4px 12px rgba(249,115,22,0.25);' : 'background: #fff; color: #7c2d12; border-color: #f6d7ba;';
-        return `<button type="button" style="padding: 8px 18px; border-radius: 12px; border: 1px solid #f6d7ba; font-weight: 700; font-size: 15px; cursor: default; ${active}">${gen === 30 ? 'Đời thứ 30' : `Đời thứ ${gen}`}</button>`;
-    }).join('');
-
-    const mockMembers = [
-        { name: 'Thúy Tô', gender: 'Nữ', note: 'Nữ • 1 Con', age: '50x 30', avatar: 'T' },
-        { name: 'Lê Công Mao', gender: 'Nam', note: 'Nam • 1 Con', age: '30x 30', avatar: 'M' }
-    ];
-
-    const cards = mockMembers.map(member => `
-        <div style="display: flex; align-items: center; gap: 14px; background: #fffaf2; border: 2px solid #f59e0b; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(249,115,22,0.08); min-height: 110px;">
-            <div style="width: 62px; height: 62px; border-radius: 50%; background: ${member.gender === 'Nam' ? '#d1d5db' : '#e5e7eb'}; color: #3f3f46; font-weight: 800; font-size: 28px; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(0,0,0,0.08);">${member.avatar}</div>
-            <div style="display: flex; flex-direction: column; gap: 6px; flex: 1;">
-                <div style="font-size: 18px; font-weight: 800; color: #ef4444; letter-spacing: 0.3px;">${member.name}</div>
-                <div style="font-size: 13px; color: #374151; font-weight: 600;">${member.note}</div>
-                <div style="font-size: 12px; color: #6b7280; font-weight: 600;">${member.age}</div>
-            </div>
-        </div>
-    `).join('');
-
     membersGrid.innerHTML = `
-        <div style="display:flex; flex-direction:column; gap:14px; width:100%;">
-            <div style="display:flex; gap:10px; flex-wrap:wrap; padding: 6px 4px 12px; border-bottom: 2px solid rgba(249,115,22,0.2);">
-                ${genButtons}
+        <section class="members-empty-state" role="status" aria-live="polite"
+            style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-height:260px; padding:32px 20px; text-align:center; border:1px dashed var(--app-border, #64748b); border-radius:16px; background:var(--app-surface, rgba(148,163,184,.06));">
+            <div aria-hidden="true" style="display:flex; align-items:center; justify-content:center; width:58px; height:58px; border-radius:50%; background:rgba(148,163,184,.12); color:var(--app-muted, #94a3b8); font-size:26px;">
+                <i class="bi bi-people"></i>
             </div>
-            <div style="position:relative; height:12px; margin: 6px 0 10px; background: #d1d5db; border-radius: 999px; overflow:hidden;">
-                <div style="position:absolute; left:0; width:18%; height:100%; background: linear-gradient(90deg, #f97316, #fbbf24); border-radius:999px;"></div>
-            </div>
-            <div style="font-size: 35px; font-weight: 800; color: #ef4444; margin: 8px 0 12px; line-height: 1.2;">Danh sách thành viên Đời thứ 1</div>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;">${cards}</div>
-        </div>
+            <h2 style="margin:0; color:var(--app-text, inherit); font-size:20px; font-weight:750;">Dòng họ chưa có dữ liệu thành viên</h2>
+            <p style="max-width:520px; margin:0; color:var(--app-muted, #94a3b8); line-height:1.65;">
+                Vui lòng nhập dữ liệu GEDCOM hoặc thêm thành viên mới để bắt đầu xây dựng gia phả.
+            </p>
+        </section>
     `;
 }
 
