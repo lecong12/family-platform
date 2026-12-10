@@ -7030,27 +7030,41 @@ function importGedcomFile() {
             input.remove();
             return;
         }
-        const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
-        const preview = [
-            'Kiểm tra sơ bộ tệp GEDCOM:',
-            'Tệp: ' + file.name,
-            'Dung lượng: ' + fileSizeMb + ' MB',
-            'Hồ sơ thành viên: ' + individualCount.toLocaleString('vi-VN'),
-            'Gia đình/quan hệ: ' + familyCount.toLocaleString('vi-VN'),
-            '',
-            'Dữ liệu cùng mã sẽ được cập nhật; hồ sơ không có trong tệp sẽ không bị xóa.',
-            'Các trường để trống trong tệp sẽ không ghi đè thông tin đang có.',
-            '',
-            'Bạn có muốn tiếp tục nhập vào dòng họ đang chọn?'
-        ].join('\n');
-        if (!window.confirm(preview)) {
-            input.remove();
-            return;
-        }
         const formData = new FormData();
         formData.append('gedcomfile', file);
         try {
             const token = localStorage.getItem('token');
+            const validationResponse = await fetch(`${API_URL}/api/validate-gedcom`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+                body: formData
+            });
+            const validation = await validationResponse.json().catch(() => ({}));
+            if (!validationResponse.ok || !validation.success) throw new Error(validation.message || 'Không thể kiểm tra tệp GEDCOM.');
+            const generationSummary = Object.entries(validation.generations || {})
+                .sort((a, b) => Number(a[0]) - Number(b[0]))
+                .map(([generation, count]) => 'Đời ' + generation + ': ' + Number(count).toLocaleString('vi-VN'))
+                .join('\\n');
+            const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
+            const preview = [
+                'KẾT QUẢ KIỂM TRA GEDCOM',
+                'Tệp: ' + file.name,
+                'Dung lượng: ' + fileSizeMb + ' MB',
+                'Số thành viên: ' + Number(validation.total).toLocaleString('vi-VN'),
+                'Số gia đình trong tệp: ' + familyCount.toLocaleString('vi-VN'),
+                'Thành viên có liên kết gia đình: ' + Number(validation.familyRelationships || 0).toLocaleString('vi-VN'),
+                '',
+                'Phân bố thế hệ:',
+                generationSummary || 'Không có thông tin thế hệ.',
+                '',
+                'Cần rà soát thiếu liên kết cha/mẹ: ' + Number(validation.missingParentLinks || 0).toLocaleString('vi-VN'),
+                '',
+                'Dữ liệu cùng mã sẽ được cập nhật; hồ sơ không có trong tệp sẽ không bị xóa.',
+                'Các trường để trống trong tệp sẽ không ghi đè thông tin đang có.',
+                '',
+                'Bạn có muốn tiếp tục nhập vào dòng họ đang chọn?'
+            ].join('\\n');
+            if (!window.confirm(preview)) return;
             const response = await fetch(`${API_URL}/api/import-gedcom`, {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${token}` },

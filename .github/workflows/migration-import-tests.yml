@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/gedcom-import-hardening
     paths:
       - 'scripts/convert-family-app-backup.js'
       - 'test/convert-family-app-backup.test.js'
