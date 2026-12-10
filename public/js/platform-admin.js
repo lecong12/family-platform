@@ -26,11 +26,8 @@ async function runClanDeletion(button){
   const backupId=await downloadClanBackup(clanId);
   const typedName=window.prompt('Nhập chính xác tên dòng họ để xác nhận:', '');
   if(typedName===null)return;
-  const phrase=mode==='clan'?'XOA DONG HO':'XOA DU LIEU';
-  const typedPhrase=window.prompt('Nhập chính xác cụm từ '+phrase+' để tiếp tục:', '');
-  if(typedPhrase===null)return;
   const endpoint=mode==='clan'?'/delete-clan':'/delete-data';
-  const payload={backupId,confirmName:typedName,confirmation:typedPhrase,...(mode==='clan'?{}:{mode})};
+  const payload={backupId,confirmName:typedName,...(mode==='clan'?{}:{mode})};
   const result=await api('/clans/'+encodeURIComponent(clanId)+endpoint,{method:'POST',body:JSON.stringify(payload)});
   setMessage(result.message||'Đã hoàn tất thao tác.');
   await load();
