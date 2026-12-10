@@ -177,7 +177,9 @@ function parseGedcom(content) {
             birth_date: birthDate, death_date: deathDate,
             birth_calendar: birthDate ? 'solar' : '',
             death_calendar: deathLunar ? 'lunar' : (deathDate ? 'solar' : ''),
-            is_live: liveValue ? !['0', 'FALSE', 'NO'].includes(liveValue.toUpperCase()) : !death,
+            // Keep unknown alive/deceased status undefined so an incomplete GEDCOM
+            // cannot accidentally mark an existing deceased member as alive.
+            is_live: liveValue ? !['0', 'FALSE', 'NO'].includes(liveValue.toUpperCase()) : (death ? false : undefined),
             fid: gedcomNodeText(gedcomChild(individual, '_FID')),
             mid: gedcomNodeText(gedcomChild(individual, '_MID')),
             pid: gedcomNodeText(gedcomChild(individual, '_PID')),
@@ -217,18 +219,27 @@ const buildGedcomBulkOperations = (members, clanId) => {
         throw new Error('Thiếu hoặc mã dòng họ không hợp lệ khi nhập GEDCOM.');
     }
     const scopedClanId = new mongoose.Types.ObjectId(String(clanId));
-    return members.map(member => ({
-        updateOne: {
-            // Scope the match itself so an import can never update another tenant.
-            filter: { id: member.id, clanId: scopedClanId },
-            update: {
-                $set: member,
-                // Explicitly persist tenant ownership; do not depend on bulkWrite middleware.
-                $setOnInsert: { clanId: scopedClanId }
-            },
-            upsert: true
-        }
-    }));
+    return members.map(member => {
+        // GEDCOM files are often partial. Do not erase existing values just because
+        // an optional tag was absent from the source file.
+        const setFields = Object.fromEntries(
+            Object.entries(member).filter(([, value]) =>
+                value !== undefined && value !== null && value !== ''
+            )
+        );
+        return {
+            updateOne: {
+                // Scope the match itself so an import can never update another tenant.
+                filter: { id: member.id, clanId: scopedClanId },
+                update: {
+                    $set: setFields,
+                    // Explicitly persist tenant ownership; do not depend on bulkWrite middleware.
+                    $setOnInsert: { clanId: scopedClanId }
+                },
+                upsert: true
+            }
+        };
+    });
 };
 
 const importGedcom = async (filePath, options = {}) => {

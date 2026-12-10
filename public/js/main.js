@@ -6895,7 +6895,50 @@ function importGedcomFile() {
             input.remove();
             return;
         }
-        if (!window.confirm('Nhập dữ liệu GEDCOM vào dòng họ đang chọn? Dữ liệu thành viên trùng mã sẽ được cập nhật; dữ liệu khác không bị xóa.')) {
+        if (!file.size) {
+            alert('Tệp GEDCOM đang trống. Vui lòng chọn tệp khác.');
+            input.remove();
+            return;
+        }
+
+        // Run a lightweight browser-side preflight before uploading the file.
+        let gedcomText;
+        try {
+            gedcomText = await file.text();
+        } catch (readError) {
+            alert('Không đọc được tệp GEDCOM trên thiết bị này. Vui lòng thử lại.');
+            input.remove();
+            return;
+        }
+        const normalizedGedcom = gedcomText.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+        const hasHeader = /^0\s+HEAD\s*$/m.test(normalizedGedcom);
+        const hasTrailer = /^0\s+TRLR\s*$/m.test(normalizedGedcom);
+        const individualCount = (normalizedGedcom.match(/^0\s+@[^@]+@\s+INDI(?:\s|$)/gm) || []).length;
+        const familyCount = (normalizedGedcom.match(/^0\s+@[^@]+@\s+FAM(?:\s|$)/gm) || []).length;
+        if (!hasHeader || !hasTrailer || !individualCount) {
+            alert('Tệp không có cấu trúc GEDCOM hợp lệ (thiếu HEAD, TRLR hoặc hồ sơ INDI). Chưa có dữ liệu nào được tải lên.');
+            input.remove();
+            return;
+        }
+        if (individualCount > 5000) {
+            alert('Tệp có ' + individualCount.toLocaleString('vi-VN') + ' hồ sơ, vượt giới hạn 5.000 thành viên.');
+            input.remove();
+            return;
+        }
+        const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        const preview = [
+            'Kiểm tra sơ bộ tệp GEDCOM:',
+            'Tệp: ' + file.name,
+            'Dung lượng: ' + fileSizeMb + ' MB',
+            'Hồ sơ thành viên: ' + individualCount.toLocaleString('vi-VN'),
+            'Gia đình/quan hệ: ' + familyCount.toLocaleString('vi-VN'),
+            '',
+            'Dữ liệu cùng mã sẽ được cập nhật; hồ sơ không có trong tệp sẽ không bị xóa.',
+            'Các trường để trống trong tệp sẽ không ghi đè thông tin đang có.',
+            '',
+            'Bạn có muốn tiếp tục nhập vào dòng họ đang chọn?'
+        ].join('\n');
+        if (!window.confirm(preview)) {
             input.remove();
             return;
         }
@@ -6910,7 +6953,16 @@ function importGedcomFile() {
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.message || 'Không thể nhập GEDCOM.');
-            alert(result.message || 'Đã nhập GEDCOM thành công.');
+            const summary = [
+                result.message || 'Đã nhập GEDCOM thành công.',
+                '',
+                `Tổng hồ sơ: ${Number(result.total || 0).toLocaleString('vi-VN')}`,
+                `Thêm mới: ${Number(result.inserted || 0).toLocaleString('vi-VN')}`,
+                `Cập nhật: ${Number(result.updated || 0).toLocaleString('vi-VN')}`,
+                `Đã xác minh sau khi ghi: ${Number(result.verified || 0).toLocaleString('vi-VN')}`,
+                result.orphans ? `Cần rà soát liên kết cha/mẹ: ${Number(result.orphans).toLocaleString('vi-VN')}` : 'Không phát hiện hồ sơ đời trên 1 bị thiếu cả liên kết cha và mẹ.'
+            ];
+            alert(summary.join('\n'));
             if (typeof loadMembers === 'function') await loadMembers();
         } catch (error) {
             alert('Lỗi nhập GEDCOM: ' + error.message);
