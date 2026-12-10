@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Chấp nhận lời mời · Family Platform</title><link rel="stylesheet" href="/ui-system-v2.css"><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#0b1423;color:#edf4fb;font:15px system-ui}.card{width:min(520px,100%);padding:28px;border:1px solid #2a3d55;border-radius:18px;background:#121f32}.eyebrow{color:#4bd5e1;font-size:11px;letter-spacing:.14em;font-weight:800}h1{font-size:25px;margin:10px 0}p{color:#a8b9cc;line-height:1.6}button{padding:12px 18px;border:0;border-radius:9px;background:#20b8c9;color:#071b22;font-weight:800;cursor:pointer}button:disabled{opacity:.6}#status{margin:18px 0;overflow-wrap:anywhere}.error{color:#ff9ca2}a{color:#4bd5e1}
+</style></head><body><main class="card"><div class="eyebrow">FAMILY PLATFORM</div><h1>Chấp nhận lời mời</h1><p id="intro">Đang kiểm tra lời mời tham gia dòng họ…</p><div id="status" role="status" aria-live="polite"></div><button id="accept" hidden>Chấp nhận và tham gia</button></main>
+<script>
+(async()=>{
+ const params=new URLSearchParams(location.search),inviteToken=params.get('token')||'',status=document.getElementById('status'),intro=document.getElementById('intro'),button=document.getElementById('accept');
+ const say=(s,error=false)=>{status.textContent=s;status.className=error?'error':''};
+ if(!/^[A-Za-z0-9_-]{40,}$/.test(inviteToken)){say('Liên kết lời mời không hợp lệ.',true);return}
+ let authToken=localStorage.getItem('token')||'';
+ if(!authToken){const next='/accept-invitation.html?token='+encodeURIComponent(inviteToken);location.replace('/login.html?next='+encodeURIComponent(next));return}
+ intro.textContent='Bạn cần đăng nhập Google bằng đúng email đã nhận lời mời, sau đó xác nhận tham gia.';
+ button.hidden=false;
+ button.addEventListener('click',async()=>{
+  button.disabled=true;say('Đang xác nhận lời mời…');
+  try{
+   const response=await fetch('/api/auth/invitations/accept',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},body:JSON.stringify({token:inviteToken})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.message||'Không thể chấp nhận lời mời.');
+   say(data.message+' Đang chuyển đến danh sách dòng họ…');
+   setTimeout(()=>location.replace('/workspaces.html'),900);
+  }catch(error){say(error.message,true);button.disabled=false}
+ });
+})();
+</script></body></html>
