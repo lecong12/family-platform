@@ -266,6 +266,82 @@ router.get('/clans/:clanId/memberships', isClanManager, async (req, res) => {
     }
 });
 
+
+router.get('/overview', isSuperAdmin, async (req, res) => {
+    try {
+        const clans = await Clan.find({}).select('_id status googleSheets.enabled').lean();
+        const clanIds = clans.map(clan => clan._id);
+        if (!clanIds.length) {
+            return res.json({ success: true, metrics: {
+                totalClans: 0, totalMembers: 0, activeMemberships: 0, totalArchives: 0,
+                totalPosts: 0, mapFeatures: 0, membersWithLocation: 0, clansWithMembers: 0, sheetsConfigured: 0
+            }, statusCounts: { active: 0, pending: 0, suspended: 0, archived: 0 } });
+        }
+        const inScope = { clanId: { $in: clanIds } };
+        const db = mongoose.connection.db;
+        // Use explicit collection-level aggregation for platform-wide totals.
+        // Tenant model hooks intentionally reject unscoped cross-clan queries.
+        const [memberStats, membershipStats, archiveStats, postStats, mapStats, locationStats] = await Promise.all([
+            db.collection('members').aggregate([
+                { $match: inScope },
+                { $group: { _id: '$clanId', total: { $sum: 1 }, located: { $sum: { $cond: [
+                    { $and: [{ $ne: ['$latitude', null] }, { $ne: ['$longitude', null] }] }, 1, 0
+                ] } } } }
+            ]).toArray(),
+            ClanMembership.aggregate([
+                { $match: { clanId: { $in: clanIds }, status: 'active' } },
+                { $group: { _id: '$clanId', total: { $sum: 1 } } }
+            ]),
+            db.collection('archive_items').aggregate([
+                { $match: inScope }, { $group: { _id: '$clanId', total: { $sum: 1 } } }
+            ]).toArray(),
+            db.collection('posts').aggregate([
+                { $match: inScope }, { $group: { _id: '$clanId', total: { $sum: 1 } } }
+            ]).toArray(),
+            db.collection('mapfeatures').aggregate([
+                { $match: inScope }, { $group: { _id: '$clanId', total: { $sum: 1 } } }
+            ]).toArray(),
+            db.collection('members').countDocuments({
+                ...inScope, latitude: { $ne: null }, longitude: { $ne: null }
+            })
+        ]);
+        const toMap = rows => new Map(rows.map(row => [String(row._id), row]));
+        const membersByClan = toMap(memberStats), membershipsByClan = toMap(membershipStats);
+        const archivesByClan = toMap(archiveStats), postsByClan = toMap(postStats), mapsByClan = toMap(mapStats);
+        const statsByClan = {};
+        let totalMembers = 0, activeMemberships = 0, totalArchives = 0, totalPosts = 0, mapFeatures = 0, clansWithMembers = 0;
+        for (const clan of clans) {
+            const id = String(clan._id);
+            const stats = {
+                members: membersByClan.get(id)?.total || 0,
+                memberships: membershipsByClan.get(id)?.total || 0,
+                archives: archivesByClan.get(id)?.total || 0,
+                posts: postsByClan.get(id)?.total || 0,
+                mapFeatures: mapsByClan.get(id)?.total || 0
+            };
+            statsByClan[id] = stats;
+            totalMembers += stats.members; activeMemberships += stats.memberships;
+            totalArchives += stats.archives; totalPosts += stats.posts; mapFeatures += stats.mapFeatures;
+            if (stats.members > 0) clansWithMembers += 1;
+        }
+        const statusCounts = { active: 0, pending: 0, suspended: 0, archived: 0 };
+        clans.forEach(clan => { if (Object.hasOwn(statusCounts, clan.status)) statusCounts[clan.status] += 1; });
+        return res.json({
+            success: true,
+            metrics: {
+                totalClans: clans.length, totalMembers, activeMemberships, totalArchives,
+                totalPosts, mapFeatures, membersWithLocation: locationStats, clansWithMembers,
+                sheetsConfigured: clans.filter(clan => clan.googleSheets?.enabled && clan.googleSheets?.spreadsheetId).length
+            },
+            statusCounts,
+            statsByClan
+        });
+    } catch (error) {
+        console.error('Platform overview aggregation failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể tổng hợp số liệu nền tảng.' });
+    }
+});
+
 router.get('/clans', isSuperAdmin, async (req, res) => {
     try {
         const clans = await Clan.find({}).sort({ createdAt: -1 }).lean();
