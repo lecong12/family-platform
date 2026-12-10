@@ -158,3 +158,38 @@ body.platform-workspace .app-main :focus-visible {
     scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important;
   }
 }
+
+/* MOBILE LAYER FIX: keep the workspace menu above the fixed member toolbar.
+   The member toolbar uses z-index values up to 1,000,002 on small screens. */
+body.platform-workspace .app-topbar {
+  z-index: 1000010 !important;
+  isolation: isolate;
+  overflow: visible !important;
+}
+body.platform-workspace .app-topbar .header-container,
+body.platform-workspace .app-topbar .header-right {
+  overflow: visible !important;
+}
+body.platform-workspace .app-topbar .clan-switcher {
+  position: relative;
+  z-index: 1000011;
+}
+body.platform-workspace .app-topbar .clan-switcher-menu {
+  position: absolute;
+  z-index: 1000012 !important;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(360px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(70svh, 560px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 760px) {
+  body.platform-workspace .app-topbar .clan-switcher-menu {
+    right: 0;
+    max-height: min(68svh, 520px);
+  }
+}
