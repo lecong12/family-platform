@@ -328,6 +328,7 @@ router.post('/clans/:clanId/invitations', isClanManager, async (req, res) => {
 router.get('/clans/:clanId/invitations', isClanManager, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        await ClanInvitation.updateMany({ clanId: req.params.clanId, status: 'pending', expiresAt: { $lte: new Date() } }, { $set: { status: 'expired' } });
         const invitations = await ClanInvitation.find({ clanId: req.params.clanId })
             .select('-tokenHash').sort({ createdAt: -1 }).limit(100).lean();
         return res.json({ success: true, invitations });
@@ -401,6 +402,56 @@ router.post('/clans/:clanId/memberships', isClanManager, async (req, res) => {
         if (error.code === 11000) return res.status(409).json({ success: false, message: 'Email này đã được cấp quyền trong dòng họ.' });
         console.error('Invite Google email failed:', error);
         return res.status(500).json({ success: false, message: 'Không thể cấp quyền email cho dòng họ.' });
+    }
+});
+
+
+router.patch('/clans/:clanId/memberships/:userId', isClanManager, async (req, res) => {
+    try {
+        const { clanId, userId } = req.params;
+        if (![clanId, userId].every(mongoose.isValidObjectId)) return res.status(400).json({ success: false, message: 'Mã thành viên không hợp lệ.' });
+        const membership = await ClanMembership.findOne({ clanId, userId });
+        if (!membership) return res.status(404).json({ success: false, message: 'Không tìm thấy quyền thành viên.' });
+        if (membership.role === 'clan_owner') return res.status(403).json({ success: false, message: 'Không thể thay đổi quyền của Chủ dòng họ tại màn hình này.' });
+        const updates = {};
+        if (req.body?.role !== undefined) {
+            if (!['editor', 'viewer'].includes(req.body.role)) return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ.' });
+            updates.role = req.body.role;
+            if (req.body.role === 'viewer') updates.inputBranch = null;
+        }
+        if (req.body?.inputBranch !== undefined) {
+            const branch = req.body.inputBranch ? String(req.body.inputBranch) : null;
+            if (branch && !['1', '2', '3', '4'].includes(branch)) return res.status(400).json({ success: false, message: 'Chi phái không hợp lệ.' });
+            updates.inputBranch = updates.role === 'viewer' ? null : branch;
+        }
+        if (req.body?.status !== undefined) {
+            if (!['active', 'suspended'].includes(req.body.status)) return res.status(400).json({ success: false, message: 'Trạng thái không hợp lệ.' });
+            updates.status = req.body.status;
+        }
+        if (!Object.keys(updates).length) return res.status(400).json({ success: false, message: 'Không có nội dung cần cập nhật.' });
+        Object.assign(membership, updates);
+        await membership.save();
+        return res.json({ success: true, message: 'Đã cập nhật quyền thành viên.', membership: {
+            userId: String(membership.userId), role: membership.role, inputBranch: membership.inputBranch || null, status: membership.status
+        }});
+    } catch (error) {
+        console.error('Update clan membership failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể cập nhật quyền thành viên.' });
+    }
+});
+
+router.delete('/clans/:clanId/memberships/:userId', isClanManager, async (req, res) => {
+    try {
+        const { clanId, userId } = req.params;
+        if (![clanId, userId].every(mongoose.isValidObjectId)) return res.status(400).json({ success: false, message: 'Mã thành viên không hợp lệ.' });
+        const membership = await ClanMembership.findOne({ clanId, userId });
+        if (!membership) return res.status(404).json({ success: false, message: 'Không tìm thấy quyền thành viên.' });
+        if (membership.role === 'clan_owner') return res.status(403).json({ success: false, message: 'Không thể xóa Chủ dòng họ.' });
+        await ClanMembership.deleteOne({ _id: membership._id });
+        return res.json({ success: true, message: 'Đã gỡ thành viên khỏi dòng họ.' });
+    } catch (error) {
+        console.error('Remove clan membership failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể gỡ thành viên.' });
     }
 });
 
