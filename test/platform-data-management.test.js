@@ -23,7 +23,7 @@ test('tenant deletion always scopes every collection operation to the selected c
 });
 
 test('destructive operations require a matching backup, exact clan name and confirmation phrase', () => {
-    assert.match(route, /backupId: new mongoose\.Types\.ObjectId\(req\.body\.backupId\), clanId: clan\._id/);
+    assert.match(route, /_id: new mongoose\.Types\.ObjectId\(req\.body\.backupId\), clanId: clan\._id/);
     assert.ok(route.includes("req.body?.confirmation !== 'XOA DU LIEU'"));
     assert.ok(route.includes("req.body?.confirmation !== 'XOA DONG HO'"));
     assert.ok(route.includes("String(req.body?.confirmName || '').trim() !== clan.name"));
