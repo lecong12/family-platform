@@ -515,4 +515,197 @@ router.patch('/clans/:clanId/status', isSuperAdmin, async (req, res) => {
     }
 });
 
+
+// --- Super Admin: tenant data backup and controlled deletion ---
+const PLATFORM_TENANT_COLLECTIONS = [
+    'members', 'activities', 'member_audits', 'member_timeline_milestones',
+    'archive_items', 'clan_book_contents', 'contributionrequests',
+    'mapfeatures', 'member_sequences', 'posts'
+];
+const PLATFORM_MEMBER_COLLECTIONS = [
+    'members', 'member_audits', 'member_timeline_milestones', 'member_sequences'
+];
+
+function platformEncode(value) {
+    if (value == null) return value;
+    if (value instanceof Date) return { $familyType: 'Date', value: value.toISOString() };
+    if (Buffer.isBuffer(value)) return { $familyType: 'Buffer', value: value.toString('base64') };
+    if (value._bsontype === 'ObjectId' && value.toHexString) return { $familyType: 'ObjectId', value: value.toHexString() };
+    if (Array.isArray(value)) return value.map(platformEncode);
+    if (typeof value === 'object') {
+        const result = {};
+        for (const [key, item] of Object.entries(value)) result[key] = platformEncode(item);
+        return result;
+    }
+    return value;
+}
+function platformChecksum(payload) {
+    const crypto = require('crypto');
+    const copy = { ...payload };
+    delete copy.checksum;
+    return crypto.createHash('sha256').update(JSON.stringify(copy)).digest('hex');
+}
+async function buildPlatformClanBackup(clan) {
+    const collections = {}, counts = {};
+    for (const name of PLATFORM_TENANT_COLLECTIONS) {
+        const collection = mongoose.connection.db.collection(name);
+        const unassigned = await collection.countDocuments({ $or: [{ clanId: { $exists: false } }, { clanId: null }] });
+        if (unassigned) {
+            const error = new Error('Collection ' + name + ' còn ' + unassigned + ' bản ghi chưa gắn clanId. Không thể tạo bản sao lưu đầy đủ an toàn.');
+            error.status = 409;
+            throw error;
+        }
+        const rows = await collection.find({ clanId: clan._id }).toArray();
+        collections[name] = rows.map(platformEncode);
+        counts[name] = rows.length;
+    }
+    const payload = {
+        format: 'family-platform-super-admin-clan-backup',
+        version: 1,
+        app: 'Family Platform',
+        clanId: String(clan._id),
+        clanName: clan.name,
+        clanSlug: clan.slug,
+        createdAt: new Date().toISOString(),
+        collections,
+        counts,
+        externalAssetsIncluded: false
+    };
+    payload.checksum = platformChecksum(payload);
+    return payload;
+}
+
+router.get('/clans/:clanId/data-management', isSuperAdmin, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const clan = await Clan.findById(req.params.clanId).lean();
+        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
+        const counts = {};
+        for (const name of PLATFORM_TENANT_COLLECTIONS) {
+            counts[name] = await mongoose.connection.db.collection(name).countDocuments({ clanId: clan._id });
+        }
+        const latestBackup = await mongoose.connection.db.collection('platform_clan_backups')
+            .findOne({ clanId: clan._id }, { sort: { createdAt: -1 } });
+        return res.json({
+            success: true,
+            clan: { id: String(clan._id), name: clan.name, slug: clan.slug, status: clan.status },
+            counts,
+            totalRecords: Object.values(counts).reduce((sum, value) => sum + value, 0),
+            latestBackup: latestBackup ? { id: String(latestBackup._id), createdAt: latestBackup.createdAt, counts: latestBackup.counts } : null,
+            externalAssetsIncluded: false
+        });
+    } catch (error) {
+        console.error('Platform data-management preview failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể kiểm kê dữ liệu dòng họ.' });
+    }
+});
+
+router.post('/clans/:clanId/data-backup', isSuperAdmin, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const clan = await Clan.findById(req.params.clanId).lean();
+        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
+        const backup = await buildPlatformClanBackup(clan);
+        const body = JSON.stringify(backup);
+        const size = Buffer.byteLength(body);
+        if (size > 45 * 1024 * 1024) return res.status(413).json({ success: false, message: 'Bản sao lưu vượt quá giới hạn 45 MB.' });
+        const record = await mongoose.connection.db.collection('platform_clan_backups').insertOne({
+            clanId: clan._id, clanName: clan.name, checksum: backup.checksum, fileSize: size,
+            counts: backup.counts, createdAt: new Date(), createdBy: req.user.id, createdByEmail: req.user.email
+        });
+        res.set({
+            'Content-Type': 'application/json; charset=utf-8',
+            'Content-Disposition': 'attachment; filename="family-platform-' + clan.slug + '-backup-' + new Date().toISOString().slice(0, 10) + '.json"',
+            'Cache-Control': 'no-store',
+            'X-Backup-Id': String(record.insertedId),
+            'Access-Control-Expose-Headers': 'X-Backup-Id'
+        });
+        return res.send(body);
+    } catch (error) {
+        console.error('Platform clan backup failed:', error);
+        return res.status(error.status || 500).json({ success: false, message: error.status === 409 ? error.message : 'Không thể tạo bản sao lưu dòng họ.' });
+    }
+});
+
+router.post('/clans/:clanId/delete-data', isSuperAdmin, async (req, res) => {
+    const session = await mongoose.startSession();
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const clan = await Clan.findById(req.params.clanId).session(session);
+        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
+        if (String(req.body?.confirmName || '').trim() !== clan.name) {
+            return res.status(400).json({ success: false, message: 'Tên dòng họ xác nhận chưa chính xác.' });
+        }
+        if (!mongoose.isValidObjectId(req.body?.backupId)) return res.status(400).json({ success: false, message: 'Cần tạo và tải bản sao lưu trước khi xóa.' });
+        const backupRecord = await mongoose.connection.db.collection('platform_clan_backups').findOne({
+            _id: new mongoose.Types.ObjectId(req.body.backupId), clanId: clan._id
+        });
+        if (!backupRecord) return res.status(409).json({ success: false, message: 'Không tìm thấy bản sao lưu hợp lệ cho đúng dòng họ này.' });
+        const mode = req.body?.mode;
+        if (!['members', 'all'].includes(mode)) return res.status(400).json({ success: false, message: 'Phạm vi xóa không hợp lệ.' });
+        const targets = mode === 'members' ? PLATFORM_MEMBER_COLLECTIONS : PLATFORM_TENANT_COLLECTIONS;
+        const deleted = {};
+        await session.withTransaction(async () => {
+            for (const name of targets) {
+                const result = await mongoose.connection.db.collection(name).deleteMany({ clanId: clan._id }, { session });
+                deleted[name] = result.deletedCount || 0;
+            }
+            await mongoose.connection.db.collection('platform_data_audit').insertOne({
+                clanId: clan._id, clanName: clan.name, action: mode === 'members' ? 'delete_members' : 'delete_all_data',
+                deletedCounts: deleted, backupId: backupRecord._id, actorId: req.user.id,
+                actorEmail: req.user.email, createdAt: new Date()
+            }, { session });
+        });
+        return res.json({
+            success: true,
+            message: mode === 'members' ? 'Đã xóa dữ liệu thành viên; thông tin dòng họ và tài khoản truy cập được giữ nguyên.' : 'Đã xóa toàn bộ dữ liệu nghiệp vụ; thông tin dòng họ và tài khoản truy cập được giữ nguyên.',
+            deleted
+        });
+    } catch (error) {
+        console.error('Platform clan data deletion failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể xóa dữ liệu. Giao dịch đã được hủy nếu cơ sở dữ liệu hỗ trợ transaction.' });
+    } finally {
+        await session.endSession();
+    }
+});
+
+router.post('/clans/:clanId/delete-clan', isSuperAdmin, async (req, res) => {
+    const session = await mongoose.startSession();
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const clan = await Clan.findById(req.params.clanId).session(session);
+        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
+        if (String(req.body?.confirmName || '').trim() !== clan.name) {
+            return res.status(400).json({ success: false, message: 'Tên dòng họ xác nhận chưa chính xác.' });
+        }
+        if (!mongoose.isValidObjectId(req.body?.backupId)) return res.status(400).json({ success: false, message: 'Cần tạo và tải bản sao lưu trước khi xóa.' });
+        const backupRecord = await mongoose.connection.db.collection('platform_clan_backups').findOne({
+            _id: new mongoose.Types.ObjectId(req.body.backupId), clanId: clan._id
+        });
+        if (!backupRecord) return res.status(409).json({ success: false, message: 'Không tìm thấy bản sao lưu hợp lệ cho đúng dòng họ này.' });
+        // Protect the platform owner account and all user accounts; only remove this clan's memberships.
+        if (String(req.user.email || '').toLowerCase() === 'lecong12@gmail.com' && clan.slug === 'le-cong') {
+            return res.status(403).json({ success: false, message: 'Không thể xóa không gian Họ Lê Công của tài khoản super_admin duy nhất.' });
+        }
+        await session.withTransaction(async () => {
+            for (const name of PLATFORM_TENANT_COLLECTIONS) {
+                await mongoose.connection.db.collection(name).deleteMany({ clanId: clan._id }, { session });
+            }
+            await ClanMembership.deleteMany({ clanId: clan._id }).session(session);
+            await mongoose.connection.db.collection('platform_data_audit').insertOne({
+                clanId: clan._id, clanName: clan.name, action: 'delete_clan',
+                backupId: backupRecord._id, actorId: req.user.id, actorEmail: req.user.email,
+                createdAt: new Date()
+            }, { session });
+            await Clan.deleteOne({ _id: clan._id }).session(session);
+        });
+        return res.json({ success: true, message: 'Đã xóa dòng họ và toàn bộ dữ liệu thuộc dòng họ. Tài khoản người dùng vẫn được giữ lại.' });
+    } catch (error) {
+        console.error('Platform clan deletion failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể xóa dòng họ. Giao dịch đã được hủy nếu cơ sở dữ liệu hỗ trợ transaction.' });
+    } finally {
+        await session.endSession();
+    }
+});
+
 module.exports = router;
