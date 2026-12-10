@@ -101,7 +101,7 @@ async function loadInvitations(clanId){
 }
 document.getElementById('clans').addEventListener('submit',async e=>{
  const form=e.target.closest('[data-invite]');if(!form)return;e.preventDefault();const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
- try{const result=await api('/clans/'+form.dataset.invite+'/invitations',{method:'POST',body:JSON.stringify({email:form.email.value,role:form.role.value,inputBranch:form.inputBranch.value})});setMessage(result.message||'Đã gửi lời mời.');form.reset();await loadInvitations(form.dataset.invite)}
+ try{const result=await api('/clans/'+form.dataset.invite+'/invitations',{method:'POST',body:JSON.stringify({email:form.elements.namedItem('email').value.trim(),role:form.elements.namedItem('role').value,inputBranch:form.elements.namedItem('inputBranch').value})});setMessage(result.message||'Đã gửi lời mời.');form.reset();try{await loadInvitations(form.dataset.invite)}catch(refreshError){setMessage('Lời mời đã được gửi, nhưng chưa thể tải lại danh sách: '+refreshError.message,true)}}
  catch(err){setMessage(err.message,true)}finally{submit.disabled=false}
 });
 document.getElementById('clans').addEventListener('click',async e=>{
@@ -112,7 +112,7 @@ document.getElementById('clans').addEventListener('click',async e=>{
 });
 document.getElementById('clans').addEventListener('click',e=>{
  const open=e.target.closest('[data-workspace]');if(!open)return;const clanId=open.dataset.workspace;
- api('/me/select-clan',{method:'POST',body:JSON.stringify({clanId})}).then(session=>{if(!session.success||!session.token)throw new Error(session.message||'Không thể mở không gian.');localStorage.setItem('token',session.token);localStorage.setItem('activeClanId',clanId);localStorage.setItem('activeClanName',open.closest('.clan-card')?.querySelector('h3')?.textContent||'');localStorage.setItem('userRole',session.role||'owner');localStorage.setItem('inputBranch',session.inputBranch||'');location.href='/'}).catch(err=>setMessage(err.message,true));
+ api('/me/select-clan',{method:'POST',body:JSON.stringify({clanId})}).then(session=>{if(!session.success||!session.token)throw new Error(session.message||'Không thể mở Gia phả.');localStorage.setItem('token',session.token);localStorage.setItem('activeClanId',clanId);localStorage.setItem('activeClanName',open.closest('.clan-card')?.querySelector('h3')?.textContent||'');localStorage.setItem('userRole',session.role||'owner');localStorage.setItem('inputBranch',session.inputBranch||'');location.href='/'}).catch(err=>setMessage(err.message,true));
 });
 document.getElementById('show-create').onclick=()=>{document.getElementById('create-card').classList.toggle('open');document.getElementById('clan-name').focus()};
 document.getElementById('cancel-create').onclick=()=>document.getElementById('create-card').classList.remove('open');
