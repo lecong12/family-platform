@@ -4,6 +4,8 @@ const auth = require('../middleware/auth');
 const Clan = require('../models/Clan');
 const ClanMembership = require('../models/ClanMembership');
 const User = require('../models/User');
+const ClanInvitation = require('../models/ClanInvitation');
+const crypto = require('crypto');
 const { normalizeEmail, isValidEmail } = require('../utils/google-oauth-state');
 
 const router = express.Router();
@@ -249,6 +251,104 @@ router.post('/me/select-clan', async (req, res) => {
     } catch (error) {
         console.error('Select clan failed:', error);
         return res.status(500).json({ success: false, message: 'Không thể mở không gian dòng họ.' });
+    }
+});
+
+
+async function sendClanInvitationEmail({ email, clanName, role, inviteUrl }) {
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = process.env.RESEND_FROM_EMAIL;
+    if (!apiKey || !from) {
+        const error = new Error('Máy chủ chưa cấu hình RESEND_API_KEY và RESEND_FROM_EMAIL.');
+        error.code = 'EMAIL_NOT_CONFIGURED';
+        throw error;
+    }
+    const roleLabel = role === 'editor' ? 'Biên tập viên' : 'Người xem';
+    const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            from, to: [email], subject: 'Lời mời tham gia ' + clanName + ' · Family Platform',
+            html: '<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033;line-height:1.6"><h2>Bạn được mời tham gia ' + String(clanName).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</h2><p>Vai trò được cấp: <b>' + roleLabel + '</b>.</p><p>Đăng nhập bằng Google đúng địa chỉ email này để xác nhận lời mời.</p><p><a href="' + inviteUrl + '" style="display:inline-block;padding:12px 20px;background:#159aaa;color:white;text-decoration:none;border-radius:8px">Xem và chấp nhận lời mời</a></p><p>Liên kết có hiệu lực trong 7 ngày và chỉ sử dụng một lần.</p><p>Nếu bạn không mong đợi email này, có thể bỏ qua.</p></div>'
+        })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        const error = new Error(data.message || 'Resend không gửi được email mời.');
+        error.code = 'EMAIL_DELIVERY_FAILED';
+        throw error;
+    }
+    return data;
+}
+
+router.post('/clans/:clanId/invitations', isClanManager, async (req, res) => {
+    let invitation;
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const email = normalizeEmail(req.body?.email);
+        const role = req.body?.role || 'viewer';
+        const inputBranch = req.body?.inputBranch ? String(req.body.inputBranch) : null;
+        if (!isValidEmail(email)) return res.status(400).json({ success: false, message: 'Địa chỉ email không hợp lệ.' });
+        if (!['editor', 'viewer'].includes(role) || (inputBranch && !['1', '2', '3', '4'].includes(inputBranch))) {
+            return res.status(400).json({ success: false, message: 'Vai trò hoặc quyền chi không hợp lệ.' });
+        }
+        const clan = await Clan.findOne({ _id: req.params.clanId, status: 'active' }).lean();
+        if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ đang hoạt động.' });
+        const existingUser = await User.findOne({ email }).select('_id');
+        if (existingUser && await ClanMembership.exists({ clanId: clan._id, userId: existingUser._id, status: 'active' })) {
+            return res.status(409).json({ success: false, code: 'ALREADY_MEMBER', message: 'Email này đã là thành viên của dòng họ.' });
+        }
+        const now = new Date();
+        await ClanInvitation.updateMany({ clanId: clan._id, email, status: 'pending' }, { $set: { status: 'revoked' } });
+        const rawToken = crypto.randomBytes(32).toString('base64url');
+        invitation = await ClanInvitation.create({
+            clanId: clan._id, email, role, inputBranch: role === 'editor' ? inputBranch : null,
+            tokenHash: crypto.createHash('sha256').update(rawToken).digest('hex'),
+            status: 'pending', invitedBy: req.user.id, expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+        });
+        const baseUrl = String(process.env.APP_BASE_URL || '').replace(/\/$/, '');
+        if (!baseUrl || !/^https:\/\//i.test(baseUrl)) {
+            await ClanInvitation.deleteOne({ _id: invitation._id });
+            return res.status(503).json({ success: false, code: 'INVITATION_CONFIG_REQUIRED', message: 'Chưa cấu hình APP_BASE_URL (địa chỉ HTTPS của ứng dụng).' });
+        }
+        const inviteUrl = baseUrl + '/accept-invitation.html?token=' + encodeURIComponent(rawToken);
+        await sendClanInvitationEmail({ email, clanName: clan.name, role, inviteUrl });
+        return res.status(201).json({ success: true, message: 'Đã gửi lời mời qua email.', invitation: {
+            id: String(invitation._id), email, role, inputBranch: invitation.inputBranch,
+            status: invitation.status, expiresAt: invitation.expiresAt
+        }});
+    } catch (error) {
+        if (invitation?._id) await ClanInvitation.deleteOne({ _id: invitation._id }).catch(() => {});
+        console.error('Create clan invitation failed:', error);
+        const status = error.code === 'EMAIL_NOT_CONFIGURED' || error.code === 'INVITATION_CONFIG_REQUIRED' ? 503 : 502;
+        return res.status(status).json({ success: false, code: error.code || 'INVITATION_SEND_FAILED', message: error.message || 'Không thể gửi lời mời.' });
+    }
+});
+
+router.get('/clans/:clanId/invitations', isClanManager, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
+        const invitations = await ClanInvitation.find({ clanId: req.params.clanId })
+            .select('-tokenHash').sort({ createdAt: -1 }).limit(100).lean();
+        return res.json({ success: true, invitations });
+    } catch (error) {
+        console.error('List clan invitations failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể tải lời mời.' });
+    }
+});
+
+router.delete('/clans/:clanId/invitations/:invitationId', isClanManager, async (req, res) => {
+    try {
+        if (![req.params.clanId, req.params.invitationId].every(mongoose.isValidObjectId)) return res.status(400).json({ success: false, message: 'Mã lời mời không hợp lệ.' });
+        const invitation = await ClanInvitation.findOneAndUpdate(
+            { _id: req.params.invitationId, clanId: req.params.clanId, status: 'pending' },
+            { $set: { status: 'revoked' } }, { new: true }
+        );
+        if (!invitation) return res.status(404).json({ success: false, message: 'Không tìm thấy lời mời đang chờ.' });
+        return res.json({ success: true, message: 'Đã thu hồi lời mời.' });
+    } catch (error) {
+        console.error('Revoke clan invitation failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể thu hồi lời mời.' });
     }
 });
 
