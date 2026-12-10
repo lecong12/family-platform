@@ -70,12 +70,17 @@ test('first-time workspace users can bootstrap a clan without opening tenant API
     assert.match(selector, /Tạo dòng họ và truy cập/);
 });
 
-test('super admins enter workspace selection after login instead of the platform management page', () => {
+test('super admins enter the web app directly and switch clans from an in-app dropdown', () => {
     const auth = fs.readFileSync(path.join(__dirname, '../routes/auth.js'), 'utf8');
-    const selector = fs.readFileSync(path.join(__dirname, '../public/js/workspace-selector.js'), 'utf8');
-    assert.match(auth, /landingPath: '\/workspaces\.html'/);
-    assert.doesNotMatch(auth, /landingPath: isSuperAdmin \? '\/platform\.html'/);
-    assert.doesNotMatch(selector, /if\(data\.isSuperAdmin\)\{location\.replace\('\/platform\.html'\);return;\}/);
-    assert.match(selector, /if\(clans\.length===1\)/);
-    assert.match(selector, /\/api\/platform\/me\/select-clan/);
+    const callback = fs.readFileSync(path.join(__dirname, '../public/auth/callback.html'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '../public/js/main.js'), 'utf8');
+    assert.match(auth, /landingPath: isSuperAdmin \? '\/' : '\/workspaces\.html'/);
+    assert.match(auth, /isSuperAdmin \? '\/' : '\/workspaces\.html'/);
+    assert.match(callback, /if\(data\.platformRole!=='super_admin'\) localStorage\.removeItem\('activeClanId'\)/);
+    assert.match(main, /if \(data\.isSuperAdmin\)/);
+    assert.match(main, /activeClans\.find\(clan => String\(clan\._id\) === lastClanId\)/);
+    assert.match(main, /select\.id = 'clan-workspace-switcher'/);
+    assert.match(main, /select\.setAttribute\('aria-label', 'Chọn dòng họ'\)/);
+    assert.match(main, /\/api\/platform\/me\/select-clan/);
+    assert.doesNotMatch(main, /window\.location\.replace\('\/workspaces\.html'\)/);
 });

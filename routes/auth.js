@@ -224,7 +224,7 @@ router.get('/google/callback', async (req, res) => {
 
         const redirect = new URL('/auth/callback.html', getCallbackUrl(req));
         redirect.searchParams.set('code', handoffCode);
-        redirect.searchParams.set('next', state.next || (isSuperAdmin ? '/platform.html' : '/workspaces.html'));
+        redirect.searchParams.set('next', state.next || (isSuperAdmin ? '/' : '/workspaces.html'));
         return res.redirect(redirect.pathname + redirect.search);
     } catch (error) {
         // Keep provider diagnostics in server logs and expose only a safe,
@@ -299,7 +299,7 @@ router.post('/google/exchange', async (req, res) => {
             },
             hasClanAccess: isSuperAdmin || accessibleMemberships.length > 0,
             needsClanAccess: !isSuperAdmin && accessibleMemberships.length === 0,
-            landingPath: '/workspaces.html'
+            landingPath: isSuperAdmin ? '/' : '/workspaces.html'
         });
     } catch (error) {
         console.error('Google login code exchange failed:', error);
@@ -385,7 +385,7 @@ router.post('/google/link-identity', async (req, res) => {
             role: issued.role,
             inputBranch: issued.inputBranch,
             platformRole: issued.platformRole,
-            landingPath: accessibleMemberships.length || linked.platformRole === 'super_admin' ? '/workspaces.html' : '/legacy-access.html',
+            landingPath: linked.platformRole === 'super_admin' ? '/' : (accessibleMemberships.length ? '/workspaces.html' : '/legacy-access.html'),
             user: { id: String(linked._id), username: linked.username, email: linked.email }
         });
     } catch (error) {

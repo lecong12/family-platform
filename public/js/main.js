@@ -25,24 +25,47 @@ async function ensureActiveClanWorkspace(token) {
     if (!response.ok || !data.success) throw new Error(data.message || 'Không thể xác định không gian dòng họ.');
     const clans = Array.isArray(data.clans) ? data.clans : [];
 
-    // Super Admin may enter a tenant workspace after selecting it from
-    // platform.html. The signed token's clanId is authoritative; do not
-    // redirect every Super Admin back to the platform dashboard.
+    // Super Admin enters the web app directly. If there is no active tenant
+    // in the current token, establish a scoped session using the last-used clan
+    // (or the first active clan) without showing the intermediate selector.
     if (data.isSuperAdmin) {
+        const activeClans = clans.filter(clan => clan && clan.status === 'active');
+        if (!activeClans.length) {
+            window.location.replace('/platform.html');
+            return false;
+        }
+
         const payload = parseJwt(token);
         const scopedClanId = payload && payload.clanId ? String(payload.clanId) : '';
-        const selectedClan = scopedClanId
-            ? clans.find(clan => String(clan._id) === scopedClanId)
-            : null;
-        if (selectedClan) {
+        const lastClanId = localStorage.getItem('activeClanId') || '';
+        const target = activeClans.find(clan => String(clan._id) === scopedClanId)
+            || activeClans.find(clan => String(clan._id) === lastClanId)
+            || activeClans[0];
+
+        if (scopedClanId && String(target._id) === scopedClanId) {
             localStorage.setItem('activeClanId', scopedClanId);
-            localStorage.setItem('activeClanName', selectedClan.name || '');
+            localStorage.setItem('activeClanName', target.name || '');
             localStorage.setItem('userRole', payload.role || 'owner');
             localStorage.setItem('inputBranch', payload.inputBranch || '');
             return true;
         }
-        window.location.replace('/platform.html');
-        return false;
+
+        const selected = await fetch('/api/platform/me/select-clan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify({ clanId: String(target._id) })
+        });
+        const session = await selected.json().catch(() => ({}));
+        if (!selected.ok || !session.success || !session.token) {
+            throw new Error(session.message || 'Không thể thiết lập không gian dòng họ mặc định.');
+        }
+
+        localStorage.setItem('token', session.token);
+        localStorage.setItem('activeClanId', String(target._id));
+        localStorage.setItem('activeClanName', target.name || '');
+        localStorage.setItem('userRole', session.role || 'owner');
+        localStorage.setItem('inputBranch', session.inputBranch || '');
+        return true;
     }
     if (!clans.length) {
         window.location.href = '/pending-access.html';
@@ -79,6 +102,85 @@ async function ensureActiveClanWorkspace(token) {
 
 function addClanWorkspaceSwitcher() {
     if (document.getElementById('clan-workspace-switcher')) return;
+
+    // Super Admin switches tenants from a compact dropdown inside the web app.
+    if (localStorage.getItem('platformRole') === 'super_admin') {
+        const select = document.createElement('select');
+        select.id = 'clan-workspace-switcher';
+        select.setAttribute('aria-label', 'Chọn dòng họ');
+        select.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:10000;max-width:min(280px,calc(100vw - 28px));border:1px solid #64748b;border-radius:999px;padding:10px 38px 10px 14px;background:#172554;color:#fff;font:600 13px system-ui;box-shadow:0 4px 16px #0003;cursor:pointer';
+        const token = localStorage.getItem('token') || '';
+        const currentClanId = localStorage.getItem('activeClanId') || '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Đang tải danh sách dòng họ…';
+        select.appendChild(placeholder);
+        document.body.appendChild(select);
+
+        fetch('/api/platform/me/clans', { headers: { Authorization: 'Bearer ' + token } })
+            .then(response => response.json().then(data => ({ response, data })))
+            .then(({ response, data }) => {
+                if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tải danh sách dòng họ.');
+                const clans = (Array.isArray(data.clans) ? data.clans : [])
+                    .filter(clan => clan && clan.status === 'active');
+                select.replaceChildren();
+                clans.forEach(clan => {
+                    const option = document.createElement('option');
+                    option.value = String(clan._id);
+                    option.textContent = clan.name || 'Dòng họ';
+                    select.appendChild(option);
+                });
+                if (!clans.length) {
+                    const empty = document.createElement('option');
+                    empty.value = '';
+                    empty.textContent = 'Chưa có dòng họ hoạt động';
+                    select.appendChild(empty);
+                    select.disabled = true;
+                    return;
+                }
+                select.value = clans.some(clan => String(clan._id) === currentClanId)
+                    ? currentClanId
+                    : String(clans[0]._id);
+            })
+            .catch(error => {
+                select.replaceChildren();
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Không tải được danh sách dòng họ';
+                select.appendChild(option);
+                select.disabled = true;
+                console.error('Không thể tải danh sách dòng họ cho Super Admin:', error);
+            });
+
+        select.addEventListener('change', async () => {
+            const clanId = select.value;
+            if (!clanId || clanId === currentClanId) return;
+            select.disabled = true;
+            try {
+                const response = await fetch('/api/platform/me/select-clan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
+                    body: JSON.stringify({ clanId })
+                });
+                const session = await response.json().catch(() => ({}));
+                if (!response.ok || !session.success || !session.token) {
+                    throw new Error(session.message || 'Không thể chuyển dòng họ.');
+                }
+                localStorage.setItem('token', session.token);
+                localStorage.setItem('activeClanId', clanId);
+                localStorage.setItem('activeClanName', session.clan?.name || select.selectedOptions[0]?.textContent || '');
+                localStorage.setItem('userRole', session.role || 'owner');
+                localStorage.setItem('inputBranch', session.inputBranch || '');
+                window.location.reload();
+            } catch (error) {
+                alert(error.message || 'Không thể chuyển dòng họ.');
+                select.value = currentClanId;
+                select.disabled = false;
+            }
+        });
+        return;
+    }
+
     const button = document.createElement('button');
     button.id = 'clan-workspace-switcher';
     button.type = 'button';

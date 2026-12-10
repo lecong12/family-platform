@@ -30,7 +30,7 @@ h1{font-size:21px;margin:0 0 10px}p{color:#aab8cc;line-height:1.6}.error{color:#
   localStorage.setItem('userName',data.username||'');
   localStorage.setItem('userEmail',data.email||'');
   localStorage.setItem('platformRole',data.platformRole||'user');
-  localStorage.removeItem('activeClanId');
+  if(data.platformRole!=='super_admin') localStorage.removeItem('activeClanId');
   location.replace(data.landingPath||(data.needsClanAccess?'/pending-access.html':next));
  }catch(error){fail(error.message||'Không thể hoàn tất đăng nhập Google.');}
 })();
