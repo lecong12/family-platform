@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Không gian Gia Phả Số</title>
+    <title>Family Platform · Multi-clan Workspace</title>
 
     <!-- Biểu tượng Không gian Gia Phả Số: iPhone, trình duyệt và PWA -->
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180.png?v=20261205">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261205">
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261205">
     <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#111827">
-    <meta name="apple-mobile-web-app-title" content="Không gian Gia Phả Số">
+    <meta name="theme-color" content="#101b2d">
+    <meta name="apple-mobile-web-app-title" content="Family Platform">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     
@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="../tree.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/family-chart@0.9.0/dist/styles/family-chart.css">
     <link rel="stylesheet" href="../ui-redesign.css?v=20261208-data-toolbar-clearance-v1">
-    <link rel="stylesheet" href="../ui-system-v2.css?v=20261210-main-redesign-v3">
+    <link rel="stylesheet" href="../ui-system-v2.css?v=20261210-main-redesign-v3">\n    <link rel="stylesheet" href="../platform-workspace.css?v=20261210-enterprise-identity-v1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <script>
@@ -35,7 +35,7 @@
     </script>
     
 </head>
-<body class="dashboard-page">
+<body class="dashboard-page platform-workspace">
     <script>
         if (document.documentElement.classList.contains('dark-mode')) {
             document.body.classList.add('dark-mode');
@@ -82,10 +82,10 @@
                         <button type="button" class="home-back-btn" id="homeBackButton" aria-label="Quay về Dashboard" title="Quay về Dashboard" hidden>
                             <i class="fas fa-arrow-left" aria-hidden="true"></i>
                         </button>
-                        <div class="logo"><i class="bi bi-diagram-3" aria-hidden="true"></i></div>
+                        <div class="logo"><i class="bi bi-boxes" aria-hidden="true"></i></div>
                         <div class="header-info">
-                            <h1>Không gian Gia Phả Số</h1>
-                            <p class="user-role" id="userRole">Quản trị viên</p>
+                            <h1>Family Platform</h1>
+                            <p class="user-role" id="userRole">Không gian quản lý dòng họ</p>
                         </div>
                     </div>
                     <div class="header-right">
@@ -693,7 +693,7 @@
                 const clans = Array.isArray(data.clans) ? data.clans : [];
                 const activeId = String(localStorage.getItem('activeClanId') || '');
                 const active = clans.find(clan => String(clan._id) === activeId);
-                label.textContent = 'Dòng họ: ' + (active?.name || localStorage.getItem('activeClanName') || 'Chưa chọn');
+                label.textContent = 'Không gian: ' + (active?.name || localStorage.getItem('activeClanName') || 'Chưa chọn');
                 menu.replaceChildren();
                 if (!clans.length) {
                     const empty = document.createElement('div');
