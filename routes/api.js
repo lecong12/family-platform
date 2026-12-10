@@ -136,16 +136,18 @@ const mongoose = require('mongoose');
 console.log('✅ API Router đang khởi động...'); // Log kiểm tra phiên bản mới
 
 // Nạp importers an toàn (nếu lỗi thì tính năng import file sẽ báo lỗi, nhưng web vẫn chạy)
-let importCSV, importExcel, importGedcom;
+let importCSV, importExcel, importGedcom, parseGedcom;
 try {
     const importers = require('../utils/importers');
     importCSV = importers.importCSV;
     importExcel = importers.importExcel;
     importGedcom = importers.importGedcom;
+    parseGedcom = importers.parseGedcom;
 } catch (e) {
     console.error('❌ Lỗi nạp importers:', e.message);
     const dummyImporter = async () => { throw new Error('Module importers lỗi: ' + e.message); };
     importCSV = importExcel = importGedcom = dummyImporter;
+    parseGedcom = dummyImporter;
 }
 
 // Xử lý riêng cho Middleware
@@ -2077,6 +2079,33 @@ router.post('/import-csv', tenantAuth, adminOnly, uploadFile.single('csvfile'), 
     }
 });
 
+
+router.post('/validate-gedcom', tenantAuth, adminOnly, uploadFile.single('gedcomfile'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ success: false, message: 'Vui lòng tải lên một tệp GEDCOM.' });
+    const filePath = req.file.path;
+    try {
+        const parsed = parseGedcom(fs.readFileSync(filePath, 'utf8'));
+        const generations = {};
+        let missingParentLinks = 0;
+        for (const member of parsed.members) {
+            const key = String(member.generation);
+            generations[key] = (generations[key] || 0) + 1;
+            if (Number(member.generation) > 1 && !member.fid && !member.mid) missingParentLinks++;
+        }
+        return res.json({
+            success: true,
+            total: parsed.members.length,
+            familyRelationships: parsed.members.filter(member => member.fid || member.mid || member.pid).length,
+            generations,
+            missingParentLinks,
+            message: 'Tệp GEDCOM đã qua kiểm tra cấu trúc và dữ liệu cơ bản.'
+        });
+    } catch (error) {
+        return res.status(400).json({ success: false, message: 'Tệp GEDCOM không hợp lệ: ' + error.message });
+    } finally {
+        fs.unlink(filePath, err => { if (err) console.error('Lỗi xóa tệp GEDCOM tạm:', err); });
+    }
+});
 
 router.post('/import-gedcom', tenantAuth, adminOnly, uploadFile.single('gedcomfile'), async (req, res) => {
     if (!req.file) return res.status(400).json({ message: 'Vui lòng tải lên một tệp GEDCOM (.ged hoặc .gedcom).' });
