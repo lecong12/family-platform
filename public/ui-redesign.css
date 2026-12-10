@@ -4154,3 +4154,55 @@ body.login-page span {
 @media (max-width: 820px) {
   .login-mobile-brand { letter-spacing: .08em; }
 }
+
+
+/* High-contrast member cards in dark mode: dark surfaces with crisp light text. */
+body.dark-mode #members-tab .member-card,
+html.dark-mode #members-tab .member-card {
+    background: #0b1726 !important;
+    border-color: #34465c !important;
+    color: #f8fafc !important;
+}
+body.dark-mode #members-tab .member-card-header,
+html.dark-mode #members-tab .member-card-header {
+    background: #14263b !important;
+    border-bottom-color: #34465c !important;
+}
+body.dark-mode #members-tab .member-card-name,
+body.dark-mode #members-tab .member-card-body,
+body.dark-mode #members-tab .member-card-gender,
+html.dark-mode #members-tab .member-card-name,
+html.dark-mode #members-tab .member-card-body,
+html.dark-mode #members-tab .member-card-gender {
+    color: #f1f5f9 !important;
+}
+body.dark-mode #members-tab .member-card-body .jump-link,
+html.dark-mode #members-tab .member-card-body .jump-link {
+    color: #93c5fd !important;
+    border-bottom-color: #60a5fa !important;
+}
+body.dark-mode #members-tab .member-card-tags,
+html.dark-mode #members-tab .member-card-tags {
+    background: #101f31 !important;
+}
+body.dark-mode #members-tab .member-card .tag,
+html.dark-mode #members-tab .member-card .tag {
+    background: #1b3048 !important;
+    border-color: #52677f !important;
+    color: #f8fafc !important;
+}
+body.dark-mode #members-tab .member-card .tag-gen,
+html.dark-mode #members-tab .member-card .tag-gen {
+    background: #153653 !important;
+    color: #dbeafe !important;
+}
+body.dark-mode #members-tab .member-card .tag-branch,
+html.dark-mode #members-tab .member-card .tag-branch {
+    background: #173b32 !important;
+    color: #d1fae5 !important;
+}
+body.dark-mode #members-tab .member-card .tag-inlaw,
+html.dark-mode #members-tab .member-card .tag-inlaw {
+    background: #49301d !important;
+    color: #ffedd5 !important;
+}
