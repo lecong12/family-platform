@@ -34,7 +34,17 @@
         }
     </script>
     
-</head>
+<style>
+.family-chart-actions{margin:12px 0;padding:14px 16px;border:1px solid var(--app-border,#334155);border-radius:14px;background:var(--app-surface,#111c2e);color:var(--app-text,#e2e8f0)}
+.family-chart-actions-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.family-chart-actions-heading span,#family-chart-actions-hint{font-size:12px;color:var(--app-muted,#94a3b8)}
+.family-chart-actions-row{display:flex;gap:8px;flex-wrap:wrap}
+.family-chart-actions-row select{flex:1;min-width:220px;min-height:40px;padding:8px 10px;border:1px solid var(--app-border,#475569);border-radius:9px;background:var(--app-bg,#0f172a);color:inherit}
+.family-chart-actions-row button{min-height:40px;padding:8px 12px;border:1px solid var(--app-border,#475569);border-radius:9px;background:rgba(56,189,248,.1);color:var(--app-text,#e2e8f0);font-weight:600}
+.family-chart-actions-row button:disabled{opacity:.4;cursor:not-allowed}
+#family-chart-actions-hint{margin:9px 0 0;line-height:1.5}
+@media(max-width:640px){.family-chart-actions{padding:11px}.family-chart-actions-row{display:grid;grid-template-columns:1fr 1fr}.family-chart-actions-row select{grid-column:1/-1;min-width:0}.family-chart-actions-row button{font-size:12px;padding:8px 6px}}
+</style></head>
 <body class="dashboard-page platform-workspace">
     <script>
         if (document.documentElement.classList.contains('dark-mode')) {
@@ -137,6 +147,16 @@
             </div>
             <div class="tree-section">
                 <div id="tree-canvas" data-tree-backdrop="phoenix"></div>
+                <section id="family-chart-actions" class="family-chart-actions" hidden aria-label="Thêm thành viên từ phả đồ">
+                    <div class="family-chart-actions-heading"><strong><i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhanh từ phả đồ</strong><span>Chọn thành viên làm mốc quan hệ</span></div>
+                    <div class="family-chart-actions-row">
+                        <select id="family-chart-member-select" aria-label="Chọn thành viên làm mốc"><option value="">— Chọn thành viên —</option></select>
+                        <button type="button" data-family-add="child" disabled>＋ Thêm con</button>
+                        <button type="button" data-family-add="spouse" disabled>♡ Thêm vợ/chồng</button>
+                        <button type="button" data-family-add="sibling" disabled>♧ Thêm anh/chị/em</button>
+                    </div>
+                    <p id="family-chart-actions-hint" role="status">Chọn một người làm mốc; quan hệ sẽ được điền sẵn và có thể kiểm tra trước khi lưu.</p>
+                </section>
                 <div id="family-chart-canvas" class="f3" hidden aria-label="Phả đồ gia đình"></div>
             </div>
         </div>

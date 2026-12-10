@@ -73,6 +73,78 @@
         }));
     }
 
+
+    function initializeFamilyChartActions() {
+        const panel = document.getElementById('family-chart-actions');
+        const select = document.getElementById('family-chart-member-select');
+        const hint = document.getElementById('family-chart-actions-hint');
+        if (!panel || !select || panel.dataset.initialized === 'true') return;
+        panel.dataset.initialized = 'true';
+        const refresh = () => {
+            const members = Array.isArray(global.currentFamilyData) ? global.currentFamilyData : [];
+            const previous = select.value;
+            select.replaceChildren(new Option('— Chọn thành viên —', ''));
+            [...members].sort((a,b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'vi'))
+                .forEach(member => select.add(new Option((member.full_name || 'Chưa rõ tên') + ' · ID ' + member.id, String(member.id))));
+            if (members.some(member => String(member.id) === previous)) select.value = previous;
+            panel.hidden = document.getElementById('family-chart-canvas')?.hidden !== false;
+            panel.querySelectorAll('[data-family-add]').forEach(button => button.disabled = !select.value);
+        };
+        select.addEventListener('change', () => {
+            panel.querySelectorAll('[data-family-add]').forEach(button => button.disabled = !select.value);
+            const member = (global.currentFamilyData || []).find(item => String(item.id) === select.value);
+            hint.textContent = member ? 'Đang chọn: ' + member.full_name + ' (ID ' + member.id + '). Chọn quan hệ muốn bổ sung.' : 'Chọn một người làm mốc quan hệ.';
+        });
+        panel.addEventListener('click', event => {
+            const button = event.target.closest('[data-family-add]');
+            if (!button || !select.value) return;
+            const members = Array.isArray(global.currentFamilyData) ? global.currentFamilyData : [];
+            const anchor = members.find(member => String(member.id) === select.value);
+            if (!anchor) { hint.textContent = 'Không tìm thấy thành viên đã chọn. Hãy tải lại dữ liệu.'; return; }
+            const kind = button.dataset.familyAdd;
+            const father = members.find(member => String(member.id) === String(anchor.fid));
+            const mother = members.find(member => String(member.id) === String(anchor.mid));
+            if (kind === 'sibling' && !father && !mother) {
+                hint.textContent = 'Người này chưa có thông tin cha/mẹ. Hãy bổ sung cha hoặc mẹ trước để xác định anh/chị/em.';
+                return;
+            }
+            if (typeof global.openAddModal !== 'function') { hint.textContent = 'Biểu mẫu thêm thành viên chưa sẵn sàng.'; return; }
+            global.openAddModal();
+            const setRelation = (key, member) => {
+                const id = document.getElementById('m-' + key);
+                const search = document.getElementById('m-' + key + '-search');
+                if (id) id.value = member ? String(member.id) : '';
+                if (search) search.value = member ? String(member.full_name || '') : '';
+            };
+            const gender = document.getElementById('m-gender');
+            if (gender) gender.value = kind === 'spouse' ? (anchor.gender === 'Nam' ? 'Nữ' : 'Nam') : 'Nam';
+            if (kind === 'child') {
+                setRelation('fid', anchor.gender === 'Nam' ? anchor : null);
+                setRelation('mid', anchor.gender === 'Nữ' ? anchor : null);
+                const spouse = members.find(member => String(member.id) === String(anchor.pid));
+                if (spouse) {
+                    if (anchor.gender === 'Nam') setRelation('mid', spouse);
+                    else setRelation('fid', spouse);
+                }
+            } else if (kind === 'spouse') {
+                setRelation('pid', anchor);
+            } else {
+                setRelation('fid', father || null);
+                setRelation('mid', mother || null);
+            }
+            const generation = document.getElementById('m-generation');
+            if (generation) generation.value = kind === 'child' ? (Number(anchor.generation) ? Number(anchor.generation) + 1 : '') : (anchor.generation || '');
+            const branch = document.getElementById('m-branch');
+            if (branch && !branch.value) branch.value = anchor.branch || '';
+            const title = document.getElementById('modal-title');
+            if (title) title.textContent = kind === 'child' ? 'Thêm con của ' + anchor.full_name : kind === 'spouse' ? 'Thêm vợ/chồng của ' + anchor.full_name : 'Thêm anh/chị/em của ' + anchor.full_name;
+            document.getElementById('m-name')?.focus();
+            hint.textContent = 'Đã điền quan hệ dự kiến. Hãy kiểm tra thông tin trước khi lưu.';
+        });
+        global.refreshFamilyChartActions = refresh;
+        refresh();
+    }
+
     let familyChartModulePromise;
     let activeRenderPromise;
     let lastRenderedData = '';
@@ -137,6 +209,8 @@
                 chart.updateTree({ initial: true });
                 // Giữ nguyên tỷ lệ zoom hiện tại và đưa nhân vật trung tâm ra giữa khung nhìn.
                 chart.updateTree({ initial: false, tree_position: 'main_to_middle', scale: 0.75 });
+                initializeFamilyChartActions();
+                global.refreshFamilyChartActions?.();
                 lastRenderedData = dataSignature;
                 return chart;
             } catch (error) {
