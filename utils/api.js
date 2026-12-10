@@ -263,12 +263,26 @@ const generateGedcom = (members) => {
 
 const exportToGEDCOM = async (req, res) => {
     try {
-        const members = await Member.find().lean();
+        const clanId = req.clan?._id;
+        if (!clanId) {
+            return res.status(400).json({ message: 'Không xác định được dòng họ cần xuất GEDCOM.' });
+        }
+
+        // Always scope the export explicitly. Never rely only on implicit tenant middleware.
+        const members = await Member.find({ clanId }).sort({ generation: 1, order: 1, id: 1 }).lean();
+        if (!members.length) {
+            return res.status(404).json({ message: 'Dòng họ hiện chưa có dữ liệu thành viên để xuất.' });
+        }
+
         const gedcom = generateGedcom(members);
         const date = new Date().toISOString().slice(0, 10);
+        const safeClanName = String(req.clan?.name || 'GiaPha')
+            .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'GiaPha';
 
         res.set('Content-Type', 'text/plain; charset=utf-8');
-        res.set('Content-Disposition', `attachment; filename="GiaPha_LeCong_${date}.ged"`);
+        res.set('Content-Disposition', `attachment; filename="${safeClanName}_${date}.ged"`);
+        res.set('X-GEDCOM-Member-Count', String(members.length));
         res.send(gedcom);
     } catch (error) {
         console.error('Lỗi khi xuất GEDCOM:', error);

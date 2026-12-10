@@ -199,3 +199,19 @@ test('builds GEDCOM upserts explicitly scoped to the target clan', () => {
     }
     assert.throws(() => buildGedcomBulkOperations([{ id: 'I1' }], null), /mã dòng họ không hợp lệ/);
 });
+
+test('partial GEDCOM imports do not overwrite existing optional data with empty values', () => {
+    const { buildGedcomBulkOperations } = require('../utils/importers');
+    const operations = buildGedcomBulkOperations([{
+        id: 'I1', full_name: 'Nguyễn Văn A', fid: '', mid: null,
+        pid: undefined, phone: '', address: 'Huế', is_live: undefined
+    }], '6b19a40fb7c53f02bfb27607');
+    const set = operations[0].updateOne.update.$set;
+    assert.equal(set.full_name, 'Nguyễn Văn A');
+    assert.equal(set.address, 'Huế');
+    assert.equal(Object.hasOwn(set, 'fid'), false);
+    assert.equal(Object.hasOwn(set, 'mid'), false);
+    assert.equal(Object.hasOwn(set, 'pid'), false);
+    assert.equal(Object.hasOwn(set, 'phone'), false);
+    assert.equal(Object.hasOwn(set, 'is_live'), false);
+});
