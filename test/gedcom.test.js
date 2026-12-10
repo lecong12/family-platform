@@ -225,7 +225,7 @@ test('imports generation from _GEN, _GENERATION and standard aliases without coe
         '0 @I3@ INDI', '1 NAME Person Three', '1 GENERATION 9',
         '0 @I4@ INDI', '1 NAME Person Four', '1 GEN 10',
         '0 TRLR'
-    ].join('\\n');
+    ].join('\n');
     const parsed = parseGedcom(source);
     assert.deepEqual(parsed.members.map(member => member.generation), [7, 8, 9, 10]);
     assert.equal(parsed.members[0].order, 0);
@@ -233,13 +233,13 @@ test('imports generation from _GEN, _GENERATION and standard aliases without coe
 
 test('rejects invalid generation values instead of silently resetting them to generation one', () => {
     const { parseGedcom } = require('../utils/importers');
-    const source = ['0 HEAD', '0 @I1@ INDI', '1 NAME Person', '1 _GEN not-a-number', '0 TRLR'].join('\\n');
+    const source = ['0 HEAD', '0 @I1@ INDI', '1 NAME Person', '1 _GEN not-a-number', '0 TRLR'].join('\n');
     assert.throws(() => parseGedcom(source), /Số thế hệ không hợp lệ/);
 });
 
 test('rejects unresolved standard GEDCOM husband and wife references', () => {
     const { parseGedcom } = require('../utils/importers');
-    const source = ['0 HEAD', '0 @I1@ INDI', '1 NAME Person', '0 @F1@ FAM', '1 HUSB @MISSING@', '0 TRLR'].join('\\n');
+    const source = ['0 HEAD', '0 @I1@ INDI', '1 NAME Person', '0 @F1@ FAM', '1 HUSB @MISSING@', '0 TRLR'].join('\n');
     assert.throws(() => parseGedcom(source), /người chồng không tồn tại/);
 });
 
@@ -250,7 +250,7 @@ test('normalizes custom relationship tags that reference GEDCOM XREF identifiers
         '0 @I1@ INDI', '1 NAME Father',
         '0 @I2@ INDI', '1 NAME Child', '1 _FID @I1@',
         '0 TRLR'
-    ].join('\\n');
+    ].join('\n');
     const parsed = parseGedcom(source);
     assert.equal(parsed.members.find(member => member.id === 'I2').fid, 'I1');
 });
