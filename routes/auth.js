@@ -564,4 +564,64 @@ router.delete('/users/:id', auth, adminOnly, async (req, res) => {
     }
 });
 
+
+// Accept a one-time clan invitation after authenticating the invited Google account.
+router.post('/invitations/accept', auth, async (req, res) => {
+    let claimedInvitation = null;
+    try {
+        const rawToken = String(req.body?.token || '');
+        if (!/^[A-Za-z0-9_-]{40,}$/.test(rawToken)) {
+            return res.status(400).json({ success: false, message: 'Liên kết lời mời không hợp lệ.' });
+        }
+        const user = await User.findById(req.user.id).select('_id email');
+        if (!user || !user.email) {
+            return res.status(403).json({ success: false, message: 'Tài khoản Google chưa có địa chỉ email xác thực.' });
+        }
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+        const now = new Date();
+        const invitation = await ClanInvitation.findOne({
+            tokenHash, status: 'pending', expiresAt: { $gt: now }
+        });
+        if (!invitation) {
+            return res.status(404).json({ success: false, message: 'Lời mời không tồn tại, đã hết hạn hoặc đã được sử dụng.' });
+        }
+        if (normalizeEmail(user.email) !== normalizeEmail(invitation.email)) {
+            return res.status(403).json({ success: false, message: 'Bạn đang đăng nhập không đúng email đã nhận lời mời.' });
+        }
+        const clan = await Clan.findOne({ _id: invitation.clanId, status: 'active' }).select('_id name');
+        if (!clan) return res.status(404).json({ success: false, message: 'Dòng họ không còn hoạt động.' });
+
+        claimedInvitation = await ClanInvitation.findOneAndUpdate(
+            { _id: invitation._id, status: 'pending', expiresAt: { $gt: now } },
+            { $set: { status: 'accepted', acceptedBy: user._id, acceptedAt: now } },
+            { new: true }
+        );
+        if (!claimedInvitation) {
+            return res.status(409).json({ success: false, message: 'Lời mời vừa được sử dụng hoặc đã hết hạn.' });
+        }
+
+        await ClanMembership.findOneAndUpdate(
+            { clanId: clan._id, userId: user._id },
+            { $set: {
+                role: invitation.role,
+                inputBranch: invitation.role === 'editor' ? (invitation.inputBranch || null) : null,
+                status: 'active',
+                invitedBy: invitation.invitedBy,
+                joinedAt: now
+            }},
+            { new: true, upsert: true, setDefaultsOnInsert: true }
+        );
+        return res.json({ success: true, message: 'Đã chấp nhận lời mời tham gia ' + clan.name + '.' });
+    } catch (error) {
+        if (claimedInvitation?._id) {
+            await ClanInvitation.updateOne(
+                { _id: claimedInvitation._id, status: 'accepted', acceptedBy: req.user.id },
+                { $set: { status: 'pending', acceptedBy: null, acceptedAt: null } }
+            ).catch(() => {});
+        }
+        console.error('Accept clan invitation failed:', error);
+        return res.status(500).json({ success: false, message: 'Không thể chấp nhận lời mời. Vui lòng thử lại.' });
+    }
+});
+
 module.exports = router;
