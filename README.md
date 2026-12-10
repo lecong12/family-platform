@@ -41,7 +41,7 @@ npm install
 
 ### Biến môi trường
 
-Tạo tệp `.env` ở thư mục gốc:
+Tạo tệp `.env` c gốc:
 
 ```dotenv
 NODE_ENV=development
