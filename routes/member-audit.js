@@ -4,6 +4,8 @@ const router = express.Router();
 const Member = require('../models/Member');
 const MemberAudit = require('../models/MemberAudit');
 const Activity = require('../models/Activity');
+const User = require('../models/User');
+const { getActorDisplayName } = require('../utils/member-audit');
 const auth = require('../middleware/auth');
 const tenantAuth = auth.tenantAuth;
 
@@ -69,6 +71,20 @@ router.get('/', tenantAuth, adminOnly, async (req, res) => {
             .lean();
         const hasMore = rows.length > pageSize;
         if (hasMore) rows.pop();
+
+        // Resolve historical audit entries that stored generated Google usernames.
+        const opaqueActorIds = [...new Set(rows
+            .filter(row => /^google_[a-f0-9]{8,}$/i.test(String(row.actor_name || '')) && mongoose.isValidObjectId(row.actor_id))
+            .map(row => String(row.actor_id)))];
+        if (opaqueActorIds.length) {
+            const users = await User.find({ _id: { $in: opaqueActorIds } }).select('_id username displayName email').lean();
+            const usersById = new Map(users.map(user => [String(user._id), user]));
+            rows.forEach(row => {
+                if (!/^google_[a-f0-9]{8,}$/i.test(String(row.actor_name || ''))) return;
+                const user = usersById.get(String(row.actor_id));
+                row.actor_name = user ? getActorDisplayName(user) : 'Tài khoản Google (chưa xác định được tên)';
+            });
+        }
         const last = rows[rows.length - 1];
         res.json({
             success: true,
@@ -213,20 +229,20 @@ router.post('/:id/restore', tenantAuth, adminOnly, async (req, res) => {
                 target_member_name: audit.target_member_name,
                 summary: `Khôi phục dữ liệu từ nhật ký ${audit._id}`,
                 actor_id: String(actor.id || ''),
-                actor_name: String(actor.username || 'Không rõ'),
+                actor_name: getActorDisplayName(actor),
                 actor_role: String(actor.role || 'viewer'),
                 snapshots: restoreSnapshots,
                 restored_from: audit._id
             }], { session });
 
             audit.restored_at = new Date();
-            audit.restored_by = String(actor.username || actor.id || 'Không rõ');
+            audit.restored_by = getActorDisplayName(actor);
             await audit.save({ session });
             await Activity.create([{
                 actor_name: String(actor.username || 'Không rõ'),
                 actor_role: String(actor.role || 'viewer'),
                 action_type: 'update',
-                description: `${String(actor.username || 'Người dùng')} đã khôi phục hồ sơ thành viên ID ${audit.target_member_id} và các quan hệ liên quan.`
+                description: getActorDisplayName(actor) + ' đã khôi phục hồ sơ thành viên ID ' + audit.target_member_id + ' và các quan hệ liên quan.'
             }], { session });
             response = { success: true, message: 'Đã khôi phục dữ liệu và các quan hệ liên quan.', restore_log_id: restoreLog[0]._id };
         });

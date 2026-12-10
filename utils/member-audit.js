@@ -1,5 +1,17 @@
 const MemberAudit = require('../models/MemberAudit');
 
+function getActorDisplayName(actor = {}) {
+    const displayName = String(actor.displayName || '').trim();
+    const email = String(actor.email || '').trim();
+    const username = String(actor.username || '').trim();
+    const isOpaqueGoogleId = /^google_[a-f0-9]{8,}$/i.test(username);
+    if (displayName && email) return displayName + ' (' + email + ')';
+    if (displayName) return displayName;
+    if (email) return email;
+    if (username && !isOpaqueGoogleId) return username;
+    return 'Tài khoản Google (chưa cập nhật tên)';
+}
+
 const toPlainSnapshot = member => {
     if (!member) return null;
     const plain = typeof member.toObject === 'function'
@@ -27,10 +39,10 @@ async function recordMemberAudit(req, input) {
         target_member_name: String(input.target_member_name || ''),
         summary: String(input.summary || ''),
         actor_id: String(actor.id || ''),
-        actor_name: String(actor.username || 'Không rõ'),
+        actor_name: getActorDisplayName(actor),
         actor_role: String(actor.role || 'viewer'),
         snapshots
     });
 }
 
-module.exports = { recordMemberAudit, toPlainSnapshot };
+module.exports = { recordMemberAudit, toPlainSnapshot, getActorDisplayName };

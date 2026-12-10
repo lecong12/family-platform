@@ -39,6 +39,7 @@ const auth = async (req, res, next) => {
         req.user = {
             id: String(user._id),
             username: user.username,
+            displayName: user.displayName || '',
             email: user.email || '',
             platformRole: user.platformRole || 'user',
             clanId: decoded.clanId ? String(decoded.clanId) : null,
