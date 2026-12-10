@@ -172,6 +172,14 @@ function parseGedcom(content) {
         const image = gedcomNodeText(gedcomChild(gedcomChild(individual, 'OBJE'), 'FILE'));
         const note = gedcomNodeText(gedcomChild(individual, '_NOTE')) || gedcomNodeText(gedcomChild(individual, 'NOTE'));
         const liveValue = gedcomNodeText(gedcomChild(individual, '_IS_LIVE'));
+        const generationNode = gedcomChild(individual, '_GENERATION') || gedcomChild(individual, '_GEN') || gedcomChild(individual, 'GENERATION') || gedcomChild(individual, 'GEN');
+        const generationText = gedcomNodeText(generationNode);
+        const generation = generationText === '' ? 1 : Number(generationText);
+        if (!Number.isInteger(generation) || generation < 0 || generation > 1000) throw new Error('Số thế hệ không hợp lệ ở thành viên ' + id + ': ' + generationText + '.');
+        const orderNode = gedcomChild(individual, '_ORDER') || gedcomChild(individual, 'ORDER');
+        const orderText = gedcomNodeText(orderNode);
+        const order = orderText === '' ? 1 : Number(orderText);
+        if (!Number.isInteger(order) || order < 0) throw new Error('Thứ tự thành viên không hợp lệ ở thành viên ' + id + ': ' + orderText + '.');
         const member = {
             id, full_name: fullName, gender: sex === 'F' ? 'Nữ' : 'Nam',
             birth_date: birthDate, death_date: deathDate,
@@ -184,17 +192,21 @@ function parseGedcom(content) {
             mid: gedcomNodeText(gedcomChild(individual, '_MID')),
             pid: gedcomNodeText(gedcomChild(individual, '_PID')),
             branch: gedcomNodeText(gedcomChild(individual, '_BRANCH')) || 'Gốc',
-            generation: gedcomNodeText(gedcomChild(individual, '_GENERATION')) !== '' ? Number(gedcomNodeText(gedcomChild(individual, '_GENERATION'))) : 1,
-            order: gedcomNodeText(gedcomChild(individual, '_ORDER')) !== '' ? Number(gedcomNodeText(gedcomChild(individual, '_ORDER'))) : 1,
+            generation,
+            order,
             phone, address, job, note, image
         };
-        if (!Number.isFinite(member.generation)) member.generation = 1;
-        if (!Number.isFinite(member.order)) member.order = 1;
         members.push(member); personById.set(id, member);
     }
+    const familyXrefs = new Set();
     for (const family of records.filter(record => record.tag === 'FAM')) {
-        const husband = idByXref.get(gedcomRef(gedcomNodeText(gedcomChild(family, 'HUSB'))));
-        const wife = idByXref.get(gedcomRef(gedcomNodeText(gedcomChild(family, 'WIFE'))));
+        if (family.xref) { const familyXref = gedcomRef(family.xref); if (familyXrefs.has(familyXref)) throw new Error('Tệp GEDCOM có mã gia đình trùng: ' + familyXref + '.'); familyXrefs.add(familyXref); }
+        const husbandRef = gedcomRef(gedcomNodeText(gedcomChild(family, 'HUSB')));
+        const wifeRef = gedcomRef(gedcomNodeText(gedcomChild(family, 'WIFE')));
+        const husband = husbandRef ? idByXref.get(husbandRef) : null;
+        const wife = wifeRef ? idByXref.get(wifeRef) : null;
+        if (husbandRef && !husband) throw new Error('FAM tham chiếu người chồng không tồn tại: ' + husbandRef + '.');
+        if (wifeRef && !wife) throw new Error('FAM tham chiếu người vợ không tồn tại: ' + wifeRef + '.');
         if (husband && wife && husband !== wife) {
             if (!personById.get(husband).pid) personById.get(husband).pid = wife;
             if (!personById.get(wife).pid) personById.get(wife).pid = husband;
@@ -203,9 +215,15 @@ function parseGedcom(content) {
             const childId = idByXref.get(gedcomRef(gedcomNodeText(childNode)));
             if (!childId) throw new Error('FAM tham chiếu đến thành viên không tồn tại trong GEDCOM.');
             const child = personById.get(childId);
+            if (husband && child.fid && child.fid !== husband) throw new Error('Quan hệ cha không thống nhất ở thành viên ' + child.id + '.');
+            if (wife && child.mid && child.mid !== wife) throw new Error('Quan hệ mẹ không thống nhất ở thành viên ' + child.id + '.');
             if (husband && !child.fid) child.fid = husband;
             if (wife && !child.mid) child.mid = wife;
         }
+    }
+    for (const member of members) for (const field of ['fid', 'mid', 'pid']) {
+        const relatedId = String(member[field] || '').trim();
+        if (relatedId && idByXref.has(gedcomRef(relatedId))) member[field] = idByXref.get(gedcomRef(relatedId));
     }
     const relationshipIds = new Set();
     for (const member of members) for (const field of ['fid', 'mid', 'pid']) {
