@@ -379,3 +379,83 @@ body.platform-workspace.dark-mode .app-main #branchListSidebar .gen-btn.active {
   body.platform-workspace .app-main .member-card-body { padding:10px 11px; font-size:12px; gap:6px; }
   body.platform-workspace .app-main :is(.card-header-red,.card-header-blue) { padding:12px; }
 }
+
+
+/* FINAL MEMBER CARD PALETTE — consistent body surface; header carries the accent. */
+body.platform-workspace:not(.dark-mode) .app-main .member-card,
+body.platform-workspace:not(.dark-mode) .app-main .member-card.deceased {
+  background:#ffffff!important;
+  border:1px solid #c8d5e2!important;
+  border-left:4px solid #8aa4bd!important;
+  box-shadow:0 3px 12px rgba(19,43,68,.08)!important;
+}
+body.platform-workspace:not(.dark-mode) .app-main .member-card-header {
+  background:#e7f0f8!important;
+  border-bottom:1px solid #cbd9e6!important;
+}
+body.platform-workspace:not(.dark-mode) .app-main .member-card-tags {
+  background:#f0f5fa!important;
+  border-bottom:1px solid #dce5ee!important;
+}
+body.platform-workspace:not(.dark-mode) .app-main .member-card-body {
+  background:#ffffff!important;
+  color:#26394d!important;
+}
+body.platform-workspace:not(.dark-mode) .app-main .member-card.deceased {
+  border-left-color:#a78354!important;
+}
+body.platform-workspace:not(.dark-mode) .app-main .member-card.deceased .member-card-header {
+  background:#f3eee5!important;
+}
+body.platform-workspace:not(.dark-mode) .app-main .member-card.deceased .member-card-tags {
+  background:#f8f4ed!important;
+}
+body.platform-workspace:not(.dark-mode) .app-main .member-card.deceased :is(.member-card-name,.member-card-body,.member-card-body p,.member-card-body span) {
+  color:#354252!important;
+}
+
+body.platform-workspace.dark-mode .app-main .member-card,
+body.platform-workspace.dark-mode .app-main .member-card.deceased {
+  background:#172a42!important;
+  border:1px solid #3b536e!important;
+  border-left:4px solid #6384a7!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.24)!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-header {
+  background:#243d59!important;
+  border-bottom:1px solid #3b536e!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-tags {
+  background:#1d334d!important;
+  border-bottom:1px solid #344c67!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-body {
+  background:#172a42!important;
+  color:#e2eaf3!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-name {
+  color:#f5f8fc!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-body :is(p,span,strong,b) {
+  color:#e2eaf3!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-body .meta-info,
+body.platform-workspace.dark-mode .app-main .member-card-id {
+  color:#b8c8d9!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card.deceased {
+  border-left-color:#c19a63!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card.deceased .member-card-header {
+  background:#2b3a4d!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card.deceased .member-card-tags {
+  background:#223349!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card.deceased :is(.member-card-name,.member-card-body,.member-card-body p,.member-card-body span) {
+  color:#f0e8dc!important;
+}
+body.platform-workspace .app-main .member-card :is(.tag-gen,.tag-branch,.tag-inlaw) {
+  border-radius:999px;
+  font-weight:700;
+}
