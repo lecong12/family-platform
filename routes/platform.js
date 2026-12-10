@@ -250,7 +250,7 @@ router.post('/me/select-clan', async (req, res) => {
         });
     } catch (error) {
         console.error('Select clan failed:', error);
-        return res.status(500).json({ success: false, message: 'Không thể mở không gian dòng họ.' });
+        return res.status(500).json({ success: false, message: 'Không thể mở Gia phả.' });
     }
 });
 
@@ -298,21 +298,26 @@ router.post('/clans/:clanId/invitations', isClanManager, async (req, res) => {
         if (existingUser && await ClanMembership.exists({ clanId: clan._id, userId: existingUser._id, status: 'active' })) {
             return res.status(409).json({ success: false, code: 'ALREADY_MEMBER', message: 'Email này đã là thành viên của dòng họ.' });
         }
+        const baseUrl = String(process.env.APP_BASE_URL || '').replace(/\/$/, '');
+        if (!baseUrl || !/^https:\/\//i.test(baseUrl)) {
+            return res.status(503).json({ success: false, code: 'INVITATION_CONFIG_REQUIRED', message: 'Chưa cấu hình APP_BASE_URL (địa chỉ HTTPS của ứng dụng).' });
+        }
+        if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+            return res.status(503).json({ success: false, code: 'EMAIL_NOT_CONFIGURED', message: 'Chưa cấu hình RESEND_API_KEY và RESEND_FROM_EMAIL trên máy chủ.' });
+        }
         const now = new Date();
-        await ClanInvitation.updateMany({ clanId: clan._id, email, status: 'pending' }, { $set: { status: 'revoked' } });
         const rawToken = crypto.randomBytes(32).toString('base64url');
         invitation = await ClanInvitation.create({
             clanId: clan._id, email, role, inputBranch: role === 'editor' ? inputBranch : null,
             tokenHash: crypto.createHash('sha256').update(rawToken).digest('hex'),
             status: 'pending', invitedBy: req.user.id, expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
         });
-        const baseUrl = String(process.env.APP_BASE_URL || '').replace(/\/$/, '');
-        if (!baseUrl || !/^https:\/\//i.test(baseUrl)) {
-            await ClanInvitation.deleteOne({ _id: invitation._id });
-            return res.status(503).json({ success: false, code: 'INVITATION_CONFIG_REQUIRED', message: 'Chưa cấu hình APP_BASE_URL (địa chỉ HTTPS của ứng dụng).' });
-        }
         const inviteUrl = baseUrl + '/accept-invitation.html?token=' + encodeURIComponent(rawToken);
         await sendClanInvitationEmail({ email, clanName: clan.name, role, inviteUrl });
+        // Keep previous invitations valid unless the replacement email was sent successfully.
+        await ClanInvitation.updateMany({ clanId: clan._id, email, status: 'pending', _id: { $ne: invitation._id } }, { $set: { status: 'revoked' } }).catch(error => {
+            console.warn('Could not revoke previous clan invitations after successful delivery:', error.message);
+        });
         return res.status(201).json({ success: true, message: 'Đã gửi lời mời qua email.', invitation: {
             id: String(invitation._id), email, role, inputBranch: invitation.inputBranch,
             status: invitation.status, expiresAt: invitation.expiresAt
