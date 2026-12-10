@@ -1,7 +1,8 @@
 const token=localStorage.getItem('token');
 const message=document.getElementById('message');
 const number=value=>new Intl.NumberFormat('vi-VN').format(Number(value)||0);
-document.getElementById('who').textContent=(localStorage.getItem('userName')||'')+(localStorage.getItem('userEmail')?' · '+localStorage.getItem('userEmail'):'');
+const accountEmail=(localStorage.getItem('userEmail')||'').trim();
+document.getElementById('who').textContent=accountEmail||'Tài khoản quản trị';
 if(!token){location.href='/login.html'}
 else if(localStorage.getItem('platformRole')!=='super_admin'){location.replace('/workspaces.html')}
 async function api(path,options={}){const response=await fetch('/api/platform'+path,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'Yêu cầu không thành công');return data}
