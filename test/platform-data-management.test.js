@@ -22,11 +22,12 @@ test('tenant deletion always scopes every collection operation to the selected c
     assert.ok(route.includes("'platform_data_audit'"));
 });
 
-test('destructive operations require a matching backup, exact clan name and confirmation phrase', () => {
-    assert.match(route, /_id: new mongoose\.Types\.ObjectId\(req\.body\.backupId\), clanId: clan\._id/);
-    assert.ok(route.includes("req.body?.confirmation !== 'XOA DU LIEU'"));
-    assert.ok(route.includes("req.body?.confirmation !== 'XOA DONG HO'"));
+test('destructive operations require a matching backup and exact clan name, without a second phrase prompt', () => {
+    assert.match(route, /_id: new mongoose\\.Types\\.ObjectId\\(req\\.body\\.backupId\\), clanId: clan\\._id/);
     assert.ok(route.includes("String(req.body?.confirmName || '').trim() !== clan.name"));
+    assert.ok(!route.includes('req.body?.confirmation'));
+    assert.ok(!adminUi.includes('typedPhrase'));
+    assert.ok(!adminUi.includes('XOA DU LIEU'));
 });
 
 test('admin UI downloads a backup before submitting a destructive request', () => {
