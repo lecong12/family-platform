@@ -29,3 +29,13 @@ test('platform dashboard renders live KPI, status and tenant summary containers'
     assert.ok(script.includes('renderClans(clanData.clans'));
     assert.ok(html.includes('@media(max-width:560px)'));
 });
+
+test('Google Sheets configuration verifies access and required tabs before saving', () => {
+ const routes = fs.readFileSync(path.join(__dirname, '../routes/platform.js'), 'utf8');
+ const script = fs.readFileSync(path.join(__dirname, '../public/js/platform-admin.js'), 'utf8');
+ assert.ok(routes.includes('verifyClanSpreadsheet(spreadsheetId)'));
+ assert.ok(routes.includes("['Data', 'dData']"));
+ assert.ok(routes.includes("'googleSheets.lastSyncMessage'"));
+ assert.ok(script.includes('Lưu và kiểm tra kết nối'));
+ assert.ok(script.includes('Đang kiểm tra quyền truy cập'));
+});

@@ -31,6 +31,57 @@ const isClanManager = async (req, res, next) => {
     }
 };
 
+
+async function verifyClanSpreadsheet(spreadsheetId) {
+    let google;
+    try { google = require('googleapis').google; }
+    catch (_) { throw new Error('Máy chủ chưa cài thư viện kết nối Google Sheets (googleapis).'); }
+    const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
+    let privateKey = process.env.GOOGLE_PRIVATE_KEY;
+    if (privateKey) {
+        if (privateKey.startsWith('"') && privateKey.endsWith('"')) privateKey = privateKey.slice(1, -1);
+        privateKey = privateKey.replace(/\\n/g, '\n');
+    }
+    if (!clientEmail || !privateKey) {
+        throw new Error('Máy chủ chưa cấu hình GOOGLE_CLIENT_EMAIL hoặc GOOGLE_PRIVATE_KEY.');
+    }
+    const authClient = new google.auth.GoogleAuth({
+        credentials: { client_email: clientEmail, private_key: privateKey },
+        scopes: ['https://www.googleapis.com/auth/spreadsheets']
+    });
+    const sheets = google.sheets({ version: 'v4', auth: authClient });
+    const meta = await sheets.spreadsheets.get({
+        spreadsheetId,
+        fields: 'spreadsheetId,properties(title),sheets(properties(title,gridProperties(rowCount,columnCount)))'
+    });
+    const sheetMap = new Map((meta.data.sheets || []).map(item => [item.properties.title, item.properties]));
+    const missing = ['Data', 'dData'].filter(name => !sheetMap.has(name));
+    if (missing.length) throw new Error('Kết nối được tệp "' + (meta.data.properties?.title || 'Google Sheets') + '" nhưng thiếu sheet bắt buộc: ' + missing.join(', ') + '. Hãy tạo đúng tên Data và dData.');
+    const [data, spouse] = await Promise.all([
+        sheets.spreadsheets.values.get({ spreadsheetId, range: 'Data!A1:ZZ1' }),
+        sheets.spreadsheets.values.get({ spreadsheetId, range: 'dData!A1:ZZ1' })
+    ]);
+    const dataHeaders = (data.data.values || [])[0] || [];
+    const spouseHeaders = (spouse.data.values || [])[0] || [];
+    if (!dataHeaders.length || !spouseHeaders.length) {
+        throw new Error('Hai sheet Data và dData phải có hàng tiêu đề ở dòng 1. Chưa lưu cấu hình.');
+    }
+    const normalize = value => String(value || '').trim().toLowerCase().replace(/[\\s_]+/g, '');
+    const hasId = headers => headers.some(value => ['id', 'ma', 'memberid', 'mã'].includes(normalize(value)));
+    if (!hasId(dataHeaders) || !hasId(spouseHeaders)) {
+        throw new Error('Không tìm thấy cột ID/Mã thành viên ở dòng tiêu đề của cả hai sheet.');
+    }
+    return {
+        title: meta.data.properties?.title || '',
+        sheets: ['Data', 'dData'].map(name => ({
+            name,
+            columns: (name === 'Data' ? dataHeaders : spouseHeaders).length,
+            rows: Number(sheetMap.get(name)?.gridProperties?.rowCount || 0)
+        })),
+        serviceAccount: clientEmail
+    };
+}
+
 const slugify = value => String(value || '').normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
     .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -386,23 +437,33 @@ router.patch('/clans/:clanId/google-sheets', isSuperAdmin, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
         const spreadsheetId = String(req.body?.spreadsheetId || '').trim();
-        if (spreadsheetId && !/^[a-zA-Z0-9_-]{20,}$/.test(spreadsheetId)) return res.status(400).json({ success: false, message: 'Spreadsheet ID không hợp lệ.' });
+        if (!spreadsheetId || !/^[a-zA-Z0-9_-]{20,}$/.test(spreadsheetId)) {
+            return res.status(400).json({ success: false, message: 'Vui lòng nhập Spreadsheet ID hợp lệ.' });
+        }
+        // Verify actual access and required tabs before persisting the setting.
+        const verification = await verifyClanSpreadsheet(spreadsheetId);
         const clan = await Clan.findByIdAndUpdate(req.params.clanId, {
             $set: {
                 'googleSheets.spreadsheetId': spreadsheetId,
-                'googleSheets.enabled': Boolean(spreadsheetId),
+                'googleSheets.enabled': true,
                 'googleSheets.lastSyncStatus': 'idle',
-                'googleSheets.lastSyncMessage': ''
+                'googleSheets.lastSyncMessage': 'Đã kiểm tra quyền truy cập và tìm thấy Data, dData.'
             }
         }, { new: true, runValidators: true });
         if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
-        return res.json({ success: true, googleSheets: {
-            enabled: Boolean(clan.googleSheets?.enabled),
-            spreadsheetId: clan.googleSheets?.spreadsheetId || ''
-        } });
+        return res.json({ success: true, verified: true, verification, googleSheets: {
+            enabled: true, spreadsheetId, lastSyncStatus: clan.googleSheets?.lastSyncStatus,
+            lastSyncMessage: clan.googleSheets?.lastSyncMessage
+        }, message: 'Đã kết nối và lưu cấu hình Google Sheets thành công.' });
     } catch (error) {
-        console.error('Configure clan Google Sheets failed:', error);
-        return res.status(500).json({ success: false, message: 'Không thể cấu hình Google Sheets cho dòng họ.' });
+        const status = Number(error.code || error.response?.status);
+        const reason = status === 403
+            ? 'Google từ chối quyền truy cập. Hãy chia sẻ bảng tính cho Service Account với quyền Người chỉnh sửa.'
+            : status === 404
+                ? 'Không tìm thấy bảng tính. Kiểm tra lại Spreadsheet ID và quyền chia sẻ.'
+                : error.message || 'Không thể kiểm tra Google Sheets.';
+        console.error('Verify clan Google Sheets failed:', error);
+        return res.status(status === 403 ? 403 : status === 404 ? 404 : 400).json({ success: false, message: reason });
     }
 });
 

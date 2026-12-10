@@ -1701,7 +1701,7 @@ const importSheets = async (req, res) => {
     try {
         if (!google) return res.status(500).json({ message: "Server thiếu thư viện 'googleapis'." });
 
-        const SHEET_ID = process.env.GOOGLE_SHEET_ID;
+        const SHEET_ID = String(req.clan?.googleSheets?.spreadsheetId || '').trim();
         const CLIENT_EMAIL = process.env.GOOGLE_CLIENT_EMAIL;
         let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
         if (PRIVATE_KEY) {
