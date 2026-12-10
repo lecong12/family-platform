@@ -1,0 +1,39 @@
+name: Super Admin clan data management checks
+
+on:
+  push:
+    branches:
+      - feat/super-admin-clan-data-management
+    paths:
+      - 'routes/platform.js'
+      - 'public/js/platform-admin.js'
+      - 'public/platform.html'
+      - 'test/platform-data-management.test.js'
+      - '.github/workflows/platform-data-management.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'routes/platform.js'
+      - 'public/js/platform-admin.js'
+      - 'public/platform.html'
+      - 'test/platform-data-management.test.js'
+      - '.github/workflows/platform-data-management.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
