@@ -6006,7 +6006,69 @@ function toggleManagedUsersCard() {
     trigger.setAttribute('aria-expanded', String(!isExpanded));
     panel.hidden = isExpanded;
 
-    if (!isExpanded) loadManagedUsers();
+    if (!isExpanded) { loadManagedUsers(); loadClanInvitations(); }
+}
+
+
+async function loadClanInvitations() {
+    const container = document.getElementById('clan-invitations-list');
+    const clanId = localStorage.getItem('activeClanId') || parseJwt(getManagedUserToken())?.clanId;
+    if (!container || !clanId) return;
+    container.innerHTML = '<p>Đang tải lời mời…</p>';
+    try {
+        const response = await fetch(`${API_URL}/api/platform/clans/${encodeURIComponent(clanId)}/invitations`, { headers: getManagedUserAuthHeaders() });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tải lời mời.');
+        const labels = { pending: 'Đang chờ', accepted: 'Đã chấp nhận', revoked: 'Đã thu hồi', expired: 'Hết hạn' };
+        const invitations = Array.isArray(data.invitations) ? data.invitations : [];
+        container.innerHTML = '<h4>Lời mời đã gửi</h4>' + (invitations.length ? invitations.map(inv => `
+            <div class="member-row" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+                <span><strong>${escapeManagedUserText(inv.email)}</strong> · ${inv.role === 'editor' ? 'Biên tập viên' : 'Người xem'} · ${labels[inv.status] || escapeManagedUserText(inv.status)} · Hết hạn: ${new Date(inv.expiresAt).toLocaleDateString('vi-VN')}</span>
+                ${inv.status === 'pending' ? `<button type="button" class="btn-delete" data-revoke-clan-invitation="${escapeManagedUserText(inv._id)}">Thu hồi</button><button type="button" class="btn-save" data-resend-clan-invitation="${escapeManagedUserText(inv._id)}" data-email="${escapeManagedUserText(inv.email)}" data-role="${escapeManagedUserText(inv.role)}" data-branch="${escapeManagedUserText(inv.inputBranch || '')}">Gửi lại</button>` : ''}
+            </div>`).join('') : '<p>Chưa có lời mời nào.</p>');
+        container.querySelectorAll('[data-revoke-clan-invitation]').forEach(button => button.addEventListener('click', async () => {
+            if (!confirm('Thu hồi lời mời này?')) return;
+            button.disabled = true;
+            try {
+                const result = await fetch(`${API_URL}/api/platform/clans/${encodeURIComponent(clanId)}/invitations/${encodeURIComponent(button.dataset.revokeClanInvitation)}`, { method: 'DELETE', headers: getManagedUserAuthHeaders() });
+                const body = await result.json();
+                if (!result.ok || !body.success) throw new Error(body.message || 'Không thể thu hồi lời mời.');
+                showToast(body.message || 'Đã thu hồi lời mời.'); await loadClanInvitations();
+            } catch (error) { showToast(error.message, 'error'); button.disabled = false; }
+        }));
+        container.querySelectorAll('[data-resend-clan-invitation]').forEach(button => button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                const result = await fetch(`${API_URL}/api/platform/clans/${encodeURIComponent(clanId)}/invitations`, {
+                    method: 'POST', headers: { ...getManagedUserAuthHeaders(), 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: button.dataset.email, role: button.dataset.role, inputBranch: button.dataset.branch })
+                });
+                const body = await result.json();
+                if (!result.ok || !body.success) throw new Error(body.message || 'Không thể gửi lại lời mời.');
+                showToast('Đã gửi lại lời mời tới ' + button.dataset.email); await loadClanInvitations();
+            } catch (error) { showToast(error.message, 'error'); button.disabled = false; }
+        }));
+    } catch (error) {
+        container.innerHTML = `<p style="color:#dc2626">${escapeManagedUserText(error.message)}</p>`;
+    }
+}
+
+async function sendClanInvitation() {
+    const form = document.getElementById('clan-invitation-form');
+    const clanId = localStorage.getItem('activeClanId') || parseJwt(getManagedUserToken())?.clanId;
+    if (!form || !clanId) return showToast('Không xác định được dòng họ đang mở.', 'error');
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+        const response = await fetch(`${API_URL}/api/platform/clans/${encodeURIComponent(clanId)}/invitations`, {
+            method: 'POST', headers: { ...getManagedUserAuthHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: form.elements.email.value, role: form.elements.role.value, inputBranch: form.elements.inputBranch.value })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể gửi lời mời.');
+        showToast(data.message || 'Đã gửi lời mời qua email.'); form.reset(); await loadClanInvitations();
+    } catch (error) { showToast(error.message, 'error'); }
+    finally { button.disabled = false; }
 }
 
 async function loadManagedUsers() {
@@ -6536,6 +6598,16 @@ function renderSettingsTab() {
                 </form>
                 <div id="managed-user-generated-password" class="managed-user-generated-password" role="status" hidden></div>
                 <div id="managed-users-list" class="managed-users-list"></div>
+                <div class="managed-users-card-header" style="margin-top:22px">
+                    <div><h3>Mời thành viên qua email</h3><p>Gửi lời mời cho cả người chưa từng đăng nhập. Người nhận đăng nhập Google đúng email và tự xác nhận.</p></div>
+                </div>
+                <form id="clan-invitation-form" class="managed-user-form" onsubmit="event.preventDefault(); sendClanInvitation();">
+                    <input name="email" type="email" required placeholder="Email người được mời" aria-label="Email người được mời">
+                    <select name="role" aria-label="Vai trò"><option value="viewer">Người xem</option><option value="editor">Biên tập viên</option></select>
+                    <select name="inputBranch" aria-label="Phạm vi chi phái"><option value="">Toàn dòng họ</option><option value="1">Chi 1</option><option value="2">Chi 2</option><option value="3">Chi 3</option><option value="4">Chi 4</option></select>
+                    <button class="btn-add" type="submit">Gửi lời mời</button>
+                </form>
+                <div id="clan-invitations-list" class="managed-users-list"></div>
             </section>
         ` : ''}
 
