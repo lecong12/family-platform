@@ -74,8 +74,8 @@ test('super admins enter the web app directly and switch clans from an in-app dr
     const auth = fs.readFileSync(path.join(__dirname, '../routes/auth.js'), 'utf8');
     const callback = fs.readFileSync(path.join(__dirname, '../public/auth/callback.html'), 'utf8');
     const main = fs.readFileSync(path.join(__dirname, '../public/js/main.js'), 'utf8');
-    assert.match(auth, /landingPath: isSuperAdmin \? '\/' : '\/workspaces\.html'/);
-    assert.match(auth, /isSuperAdmin \? '\/' : '\/workspaces\.html'/);
+    assert.match(auth, /landingPath: isSuperAdmin \? '\/platform\.html' : '\/workspaces\.html'/);
+    assert.match(auth, /redirect\.searchParams\.set\('next', state\.next \|\| \(isSuperAdmin \? '\/platform\.html' : '\/workspaces\.html'\)\)/);
     assert.match(callback, /if\(data\.platformRole!=='super_admin'\) localStorage\.removeItem\('activeClanId'\)/);
     assert.match(main, /if \(data\.isSuperAdmin\)/);
     assert.match(main, /activeClans\.find\(clan => String\(clan\._id\) === lastClanId\)/);

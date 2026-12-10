@@ -38,3 +38,8 @@ test('admin UI downloads a backup before submitting a destructive request', () =
     assert.ok(adminUi.includes('data-manage-mode="all"'));
     assert.ok(adminUi.includes('data-manage-mode="clan"'));
 });
+
+const authRoute = fs.readFileSync(path.join(__dirname, '../routes/auth.js'), 'utf8');
+test('Google login sends the sole platform super-admin directly to the platform control center', () => {
+    assert.ok(authRoute.includes("landingPath: isSuperAdmin ? '/platform.html' : '/workspaces.html'"));
+});

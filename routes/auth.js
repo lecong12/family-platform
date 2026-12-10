@@ -224,7 +224,7 @@ router.get('/google/callback', async (req, res) => {
 
         const redirect = new URL('/auth/callback.html', getCallbackUrl(req));
         redirect.searchParams.set('code', handoffCode);
-        redirect.searchParams.set('next', state.next || (isSuperAdmin ? '/' : '/workspaces.html'));
+        redirect.searchParams.set('next', state.next || (isSuperAdmin ? '/platform.html' : '/workspaces.html'));
         return res.redirect(redirect.pathname + redirect.search);
     } catch (error) {
         // Keep provider diagnostics in server logs and expose only a safe,
@@ -299,7 +299,7 @@ router.post('/google/exchange', async (req, res) => {
             },
             hasClanAccess: isSuperAdmin || accessibleMemberships.length > 0,
             needsClanAccess: !isSuperAdmin && accessibleMemberships.length === 0,
-            landingPath: isSuperAdmin ? '/' : '/workspaces.html'
+            landingPath: isSuperAdmin ? '/platform.html' : '/workspaces.html'
         });
     } catch (error) {
         console.error('Google login code exchange failed:', error);
