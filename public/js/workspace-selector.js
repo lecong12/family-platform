@@ -29,10 +29,10 @@
     body:JSON.stringify({clanId:String(clan._id)})
    });
    const session=await selected.json().catch(()=>({}));
-   if(!selected.ok||!session.success||!session.token)throw Error(session.message||'Không thể mở không gian dòng họ.');
+   if(!selected.ok||!session.success||!session.token)throw Error(session.message||'Không thể mở Gia phả.');
    saveSession(session,clan);
   }catch(e){
-   error.textContent=e.message||'Không thể mở không gian dòng họ.';
+   error.textContent=e.message||'Không thể mở Gia phả.';
    if(button){button.disabled=false;button.textContent='Truy cập';}
   }
  }
@@ -78,7 +78,7 @@
   // A single membership needs no workspace-selection screen: establish the
   // clan-scoped session on the server, then go straight to the application.
   if(clans.length===1){
-   heading.textContent='Đang mở không gian gia phả…';
+   heading.textContent='Đang mở Gia phả…';
    intro.textContent='Bạn chỉ có một không gian được cấp quyền. Hệ thống sẽ tự động truy cập.';
    await enterClan(clans[0],null);
    return;
