@@ -397,14 +397,41 @@ router.get('/clans', isSuperAdmin, async (req, res) => {
     try {
         const clans = await Clan.find({}).sort({ createdAt: -1 }).lean();
         const clanIds = clans.map(clan => clan._id);
-        const counts = await ClanMembership.aggregate([
-            { $match: { clanId: { $in: clanIds }, status: 'active' } },
-            { $group: { _id: '$clanId', members: { $sum: 1 } } }
+        if (!clanIds.length) return res.json({ success: true, clans: [] });
+
+        // Count actual family members from the tenant-scoped members collection.
+        // Memberships are accounts with access, not family members.
+        const inScope = { clanId: { $in: clanIds } };
+        const [memberCounts, membershipCounts, archiveCounts] = await Promise.all([
+            mongoose.connection.db.collection('members').aggregate([
+                { $match: inScope },
+                { $group: { _id: '$clanId', total: { $sum: 1 } } }
+            ]).toArray(),
+            ClanMembership.aggregate([
+                { $match: { clanId: { $in: clanIds }, status: 'active' } },
+                { $group: { _id: '$clanId', total: { $sum: 1 } } }
+            ]),
+            mongoose.connection.db.collection('archive_items').aggregate([
+                { $match: inScope },
+                { $group: { _id: '$clanId', total: { $sum: 1 } } }
+            ]).toArray()
         ]);
-        const countMap = new Map(counts.map(item => [String(item._id), item.members]));
-        return res.json({ success: true, clans: clans.map(clan => ({
-            ...clan, activeMemberships: countMap.get(String(clan._id)) || 0
-        })) });
+        const toMap = rows => new Map(rows.map(row => [String(row._id), row.total]));
+        const membersByClan = toMap(memberCounts);
+        const membershipsByClan = toMap(membershipCounts);
+        const archivesByClan = toMap(archiveCounts);
+        return res.json({
+            success: true,
+            clans: clans.map(clan => {
+                const id = String(clan._id);
+                const stats = {
+                    members: membersByClan.get(id) || 0,
+                    memberships: membershipsByClan.get(id) || 0,
+                    archives: archivesByClan.get(id) || 0
+                };
+                return { ...clan, stats, activeMemberships: stats.memberships };
+            })
+        });
     } catch (error) {
         console.error('Platform clan listing failed:', error);
         return res.status(500).json({ success: false, message: 'Không thể tải danh sách dòng họ.' });
