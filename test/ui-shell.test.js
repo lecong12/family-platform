@@ -6,9 +6,11 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('main application keeps its dedicated dashboard scope and progressive UI layer', () => {
+test('main application uses the distinct Family Platform enterprise identity', () => {
   const html = read('public/index.html');
-  assert.match(html, /<body class="dashboard-page platform-workspace">/);\n  assert.match(html, /platform-workspace\\.css\\?v=/);\n  assert.match(html, /FAMILY PLATFORM/);
+  assert.match(html, /<body class="dashboard-page platform-workspace">/);
+  assert.match(html, /platform-workspace\.css\?v=/);
+  assert.match(html, /FAMILY PLATFORM/);
   assert.match(html, /ui-system-v2\.css\?v=/);
 });
 
