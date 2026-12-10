@@ -6006,9 +6006,53 @@ function toggleManagedUsersCard() {
     trigger.setAttribute('aria-expanded', String(!isExpanded));
     panel.hidden = isExpanded;
 
-    if (!isExpanded) { loadManagedUsers(); loadClanInvitations(); }
+    if (!isExpanded) { loadManagedUsers(); loadClanMembers(); loadClanInvitations(); }
 }
 
+
+
+async function loadClanMembers() {
+    const container = document.getElementById('clan-membership-list');
+    const clanId = localStorage.getItem('activeClanId') || parseJwt(getManagedUserToken())?.clanId;
+    if (!container || !clanId) return;
+    container.innerHTML = '<p>Đang tải thành viên…</p>';
+    try {
+        const response = await fetch(`${API_URL}/api/platform/clans/${encodeURIComponent(clanId)}/memberships`, { headers: getManagedUserAuthHeaders() });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tải thành viên.');
+        const memberships = Array.isArray(data.memberships) ? data.memberships : [];
+        container.innerHTML = memberships.map(item => {
+            const userId = item.userId?._id || item.userId;
+            const email = item.userId?.email || item.userId?.username || 'Tài khoản';
+            const isOwner = item.role === 'clan_owner';
+            return `<div class="member-row" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+                <span><strong>${escapeManagedUserText(email)}</strong> · ${isOwner ? 'Chủ dòng họ' : item.role === 'editor' ? 'Biên tập viên' : 'Người xem'} · ${item.status === 'active' ? 'Đang hoạt động' : 'Tạm khóa'}</span>
+                ${isOwner ? '' : `<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <select data-clan-member-role="${escapeManagedUserText(userId)}"><option value="viewer" ${item.role === 'viewer' ? 'selected' : ''}>Người xem</option><option value="editor" ${item.role === 'editor' ? 'selected' : ''}>Biên tập viên</option></select>
+                    <button type="button" class="btn-save" data-save-clan-member="${escapeManagedUserText(userId)}">Lưu vai trò</button>
+                    <button type="button" class="btn-save" data-toggle-clan-member="${escapeManagedUserText(userId)}" data-status="${item.status}">${item.status === 'active' ? 'Tạm khóa' : 'Khôi phục'}</button>
+                    <button type="button" class="btn-delete" data-remove-clan-member="${escapeManagedUserText(userId)}">Gỡ</button>
+                </span>`}
+            </div>`;
+        }).join('') || '<p>Chưa có thành viên được cấp quyền.</p>';
+        container.querySelectorAll('[data-save-clan-member]').forEach(button => button.addEventListener('click', async () => {
+            const userId = button.dataset.saveClanMember, role = container.querySelector(`[data-clan-member-role="${userId}"]`).value;
+            button.disabled = true;
+            try { const response = await fetch(`${API_URL}/api/platform/clans/${encodeURIComponent(clanId)}/memberships/${encodeURIComponent(userId)}`, { method: 'PATCH', headers: { ...getManagedUserAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) }); const body = await response.json(); if (!response.ok || !body.success) throw new Error(body.message || 'Không thể cập nhật vai trò.'); showToast(body.message); await loadClanMembers(); }
+            catch (error) { showToast(error.message, 'error'); button.disabled = false; }
+        }));
+        container.querySelectorAll('[data-toggle-clan-member]').forEach(button => button.addEventListener('click', async () => {
+            const status = button.dataset.status === 'active' ? 'suspended' : 'active', userId = button.dataset.toggleClanMember; button.disabled = true;
+            try { const response = await fetch(`${API_URL}/api/platform/clans/${encodeURIComponent(clanId)}/memberships/${encodeURIComponent(userId)}`, { method: 'PATCH', headers: { ...getManagedUserAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }); const body = await response.json(); if (!response.ok || !body.success) throw new Error(body.message || 'Không thể đổi trạng thái.'); showToast(body.message); await loadClanMembers(); }
+            catch (error) { showToast(error.message, 'error'); button.disabled = false; }
+        }));
+        container.querySelectorAll('[data-remove-clan-member]').forEach(button => button.addEventListener('click', async () => {
+            const userId = button.dataset.removeClanMember; if (!confirm('Gỡ tài khoản này khỏi dòng họ?')) return; button.disabled = true;
+            try { const response = await fetch(`${API_URL}/api/platform/clans/${encodeURIComponent(clanId)}/memberships/${encodeURIComponent(userId)}`, { method: 'DELETE', headers: getManagedUserAuthHeaders() }); const body = await response.json(); if (!response.ok || !body.success) throw new Error(body.message || 'Không thể gỡ thành viên.'); showToast(body.message); await loadClanMembers(); }
+            catch (error) { showToast(error.message, 'error'); button.disabled = false; }
+        }));
+    } catch (error) { container.innerHTML = `<p style="color:#dc2626">${escapeManagedUserText(error.message)}</p>`; }
+}
 
 async function loadClanInvitations() {
     const container = document.getElementById('clan-invitations-list');
@@ -6598,6 +6642,8 @@ function renderSettingsTab() {
                 </form>
                 <div id="managed-user-generated-password" class="managed-user-generated-password" role="status" hidden></div>
                 <div id="managed-users-list" class="managed-users-list"></div>
+                <div class="managed-users-card-header" style="margin-top:22px"><div><h3>Thành viên đã tham gia</h3><p>Thay đổi vai trò, tạm khóa, khôi phục hoặc gỡ quyền truy cập.</p></div></div>
+                <div id="clan-membership-list" class="managed-users-list"></div>
                 <div class="managed-users-card-header" style="margin-top:22px">
                     <div><h3>Mời thành viên qua email</h3><p>Gửi lời mời cho cả người chưa từng đăng nhập. Người nhận đăng nhập Google đúng email và tự xác nhận.</p></div>
                 </div>
