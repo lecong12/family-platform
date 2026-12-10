@@ -737,7 +737,7 @@
                 const clans = Array.isArray(data.clans) ? data.clans : [];
                 const activeId = String(localStorage.getItem('activeClanId') || '');
                 const active = clans.find(clan => String(clan._id) === activeId);
-                label.textContent = 'Không gian: ' + (active?.name || localStorage.getItem('activeClanName') || 'Chưa chọn');
+                label.textContent = active?.name || localStorage.getItem('activeClanName') || 'Chọn dòng họ';
                 menu.replaceChildren();
                 if (!clans.length) {
                     const empty = document.createElement('div');
