@@ -2,9 +2,7 @@
 
 Tài liệu này quy định yêu cầu, nguyên tắc bảo toàn dữ liệu, tiêu chí nghiệm thu và thứ tự phát triển của Family App.
 
-## 1. Phạm vi
-
-Family App là ứng dụng web quản lý thành viên, quan hệ gia đình, cây gia phả, sổ gia phả, tin tức, sự kiện và tư liệu của dòng họ Lê Công.
+## 1. Phạm viả, sổ gia phả, tin tức, sự kiện và tư liệu của dòng họ Lê Công.
 
 Hệ thống hiện phục vụ một dòng họ. Không chuyển sang SaaS đa dòng họ, không thay thế MongoDB, JWT/bcrypt hoặc hạ tầng đang dùng khi chưa có yêu cầu và phê duyệt.
 
