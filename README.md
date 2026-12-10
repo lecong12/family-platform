@@ -39,7 +39,7 @@ Mở `http://localhost:3000`. Khi cần cài lại dependencies mà không dùng
 npm install
 ```
 
-### Biến môi trường
+### Biến môi trườ
 
 Tạo tệp `.env` c gốc:
 
