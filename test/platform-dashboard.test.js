@@ -43,3 +43,22 @@ test('Google Sheets configuration verifies access and required tabs before savin
  assert.ok(script.includes('Lưu và kiểm tra kết nối'));
  assert.ok(script.includes('Đang kiểm tra quyền truy cập'));
 });
+
+test('clan invitation panel loads invitations as code, not rendered text', () => {
+    const script = fs.readFileSync(path.join(__dirname, '../public/js/platform-admin.js'), 'utf8');
+    assert.ok(script.includes("'</div>';loadInvitations(id).catch(error=>"));
+    assert.ok(!script.includes('</div>loadInvitations(id).catch(error=>setMessage'));
+    assert.ok(script.includes('Mở Gia phả'));
+    assert.ok(!script.includes('>Mở không gian</button>'));
+});
+
+test('invitation acceptance endpoint validates token and invited Google email', () => {
+    const authRoutes = fs.readFileSync(path.join(__dirname, '../routes/auth.js'), 'utf8');
+    const start = authRoutes.indexOf("router.post('/invitations/accept', auth");
+    const end = authRoutes.indexOf("module.exports = router", start);
+    assert.ok(start >= 0 && end > start, 'authenticated invitation acceptance endpoint must exist');
+    const route = authRoutes.slice(start, end);
+    for (const expected of ['tokenHash', "status: 'pending'", 'expiresAt', 'normalizeEmail(user.email)', 'acceptedBy', 'ClanMembership.findOneAndUpdate']) {
+        assert.ok(route.includes(expected), 'Missing invitation safety check: ' + expected);
+    }
+});
