@@ -193,3 +193,189 @@ body.platform-workspace .app-topbar .clan-switcher-menu {
     max-height: min(68svh, 520px);
   }
 }
+
+
+/* =========================================================
+   CARD SYSTEM v2 — consistent surfaces for light and dark UI
+   Applies only to Family Platform workspace.
+   ========================================================= */
+body.platform-workspace {
+  --card-bg: #ffffff;
+  --card-bg-soft: #f6f9fc;
+  --card-border: #d9e2ec;
+  --card-divider: #e5ebf2;
+  --card-title: #172b43;
+  --card-text: #334155;
+  --card-muted: #64748b;
+  --card-chip-bg: #edf4fa;
+  --card-chip-text: #36536f;
+  --card-shadow: 0 3px 12px rgba(15, 23, 42, .06);
+  --card-shadow-hover: 0 10px 24px rgba(15, 23, 42, .11);
+}
+body.platform-workspace:not(.dark-mode) {
+  --app-bg: #f3f6fa;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f6f9fc;
+  --app-border: #d9e2ec;
+  --app-text: #172b43;
+  --app-muted: #64748b;
+}
+body.platform-workspace:not(.dark-mode) .app-main,
+body.platform-workspace:not(.dark-mode) .app-shell { background: #f3f6fa !important; color:#26384d; }
+body.platform-workspace:not(.dark-mode) .app-topbar {
+  background:rgba(255,255,255,.94); border-bottom-color:#dce5ef;
+  box-shadow:0 5px 20px rgba(15,23,42,.06);
+}
+body.platform-workspace:not(.dark-mode) .app-topbar .header-info h1 { color:#172b43; }
+body.platform-workspace:not(.dark-mode) .app-topbar .user-role,
+body.platform-workspace:not(.dark-mode) .app-topbar .user-name { color:#64748b; }
+body.platform-workspace:not(.dark-mode) .app-topbar .clan-switcher-toggle,
+body.platform-workspace:not(.dark-mode) .app-topbar .theme-toggle-btn,
+body.platform-workspace:not(.dark-mode) .app-topbar .btn-logout,
+body.platform-workspace:not(.dark-mode) .app-topbar .home-back-btn {
+  background:#f8fafc; border-color:#d7e1ec; color:#334155;
+}
+body.platform-workspace:not(.dark-mode) .app-sidebar {
+  background:linear-gradient(180deg,#ffffff 0%,#f5f8fc 100%);
+  border-right-color:#dce5ef; box-shadow:5px 0 24px rgba(15,23,42,.05);
+}
+body.platform-workspace:not(.dark-mode) .app-brand { border-bottom-color:#e2e8f0; }
+body.platform-workspace:not(.dark-mode) .app-brand-copy strong { color:#1e334d; }
+body.platform-workspace:not(.dark-mode) .app-brand-copy small { color:#71839a; }
+body.platform-workspace:not(.dark-mode) .app-sidebar-nav .tab-btn { color:#52657c; }
+body.platform-workspace:not(.dark-mode) .app-sidebar-nav .tab-btn i { color:#74869c; }
+body.platform-workspace:not(.dark-mode) .app-sidebar-nav .tab-btn:hover { color:#17324d; background:#edf4f8; border-color:#dce8ef; }
+body.platform-workspace:not(.dark-mode) .app-sidebar-nav .tab-btn.active {
+  color:#075b69; background:linear-gradient(90deg,rgba(32,184,201,.16),rgba(32,184,201,.05));
+  border-color:rgba(32,184,201,.25); box-shadow:inset 3px 0 #159aaa;
+}
+body.platform-workspace:not(.dark-mode) .app-sidebar-nav .tab-btn.active i { color:#07899a; }
+
+/* Main cards: member, dashboard, archive, administration and data panels. */
+body.platform-workspace .app-main :is(.member-card,.member-card-red,.member-card-blue,.stat-card,.settings-card,.archive-card,.managed-users-card,.dashboard-col,.member-data-table-section,.relations-page) {
+  border:1px solid var(--card-border);
+  border-radius:15px;
+  background:var(--card-bg);
+  color:var(--card-text);
+  box-shadow:var(--card-shadow);
+  overflow:hidden;
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease,background .18s ease;
+}
+body.platform-workspace .app-main :is(.member-card,.member-card-red,.member-card-blue):hover {
+  border-color:rgba(32,184,201,.65);
+  box-shadow:var(--card-shadow-hover);
+  transform:translateY(-2px);
+}
+body.platform-workspace .app-main :is(.member-card-header,.card-header-red,.card-header-blue) {
+  background:var(--card-bg-soft);
+  border-bottom:1px solid var(--card-divider);
+}
+body.platform-workspace .app-main :is(.member-card-name,.member-name-red,.member-name-blue,.archive-card h3,.viewer-card-title) { color:var(--card-title); }
+body.platform-workspace .app-main :is(.member-card-body,.meta-info,.parent-info,.sub-name,.card-details) { color:var(--card-text); }
+body.platform-workspace .app-main :is(.member-card-id,.tag,.label-gold) {
+  border-radius:999px;
+}
+body.platform-workspace .app-main .member-card-id {
+  background:var(--card-chip-bg); border-color:var(--card-border); color:var(--card-muted);
+}
+body.platform-workspace .app-main .member-card-tags { background:var(--card-bg-soft); border-bottom:1px solid var(--card-divider); }
+body.platform-workspace .app-main .tag-gen { background:#e6f4fb; color:#145b83; border:1px solid #c5e4f2; }
+body.platform-workspace .app-main .tag-branch { background:#e9f5ef; color:#226347; border:1px solid #cce7d8; }
+body.platform-workspace .app-main .tag-inlaw { background:#fff5df; color:#8a5a0a; border:1px solid #f3dda8; }
+body.platform-workspace .app-main .member-card-body { line-height:1.5; }
+body.platform-workspace .app-main .member-card-body p { align-items:flex-start; }
+body.platform-workspace .app-main .member-card-body i { flex:0 0 20px; margin-top:2px; }
+body.platform-workspace .app-main .member-card-body .jump-link { color:#176a9a; border-bottom-color:#9bc9e2; }
+body.platform-workspace .app-main .member-card.deceased {
+  background:linear-gradient(145deg,#fffaf0,#f7eddd);
+  border-color:#e6d5b8; border-left:4px solid #a78354;
+}
+body.platform-workspace .app-main .member-card.deceased .member-card-header,
+body.platform-workspace .app-main .member-card.deceased .member-card-tags { background:rgba(167,131,84,.08); }
+body.platform-workspace .app-main .member-card.deceased .member-card-name,
+body.platform-workspace .app-main .member-card.deceased .member-card-body { color:#594632; }
+
+/* Generation and branch selectors + expanded family details. */
+body.platform-workspace .app-main .gen-btn {
+  min-height:40px; padding:9px 12px; border:1px solid var(--card-border);
+  border-radius:10px; background:var(--card-bg); color:var(--card-text);
+  box-shadow:0 1px 3px rgba(15,23,42,.04);
+}
+body.platform-workspace .app-main .gen-btn:hover {
+  background:var(--card-bg-soft); border-color:rgba(32,184,201,.6); color:var(--card-title);
+}
+body.platform-workspace .app-main .gen-btn.active,
+body.platform-workspace .app-main #branchListSidebar .gen-btn.active {
+  background:linear-gradient(120deg,#087f91,#126b80); border-color:#087f91;
+  color:#fff; box-shadow:0 5px 14px rgba(8,127,145,.2);
+}
+body.platform-workspace .app-main .member-card-red { border-left:4px solid #d45c63; }
+body.platform-workspace .app-main .member-card-blue { border-left:4px solid #4c91c9; }
+body.platform-workspace .app-main :is(.card-details,.lineage-content,.branch-content) {
+  background:var(--card-bg-soft); color:var(--card-text); border-top:1px solid var(--card-divider);
+}
+body.platform-workspace .app-main .card-details .branch-child-row { border-bottom-color:var(--card-divider); }
+body.platform-workspace .app-main .expand-toggle {
+  background:var(--card-bg); border-color:var(--card-border); color:var(--card-text);
+}
+body.platform-workspace .app-main .expand-toggle:hover { border-color:rgba(32,184,201,.65); color:#087f91; }
+body.platform-workspace .app-main :is(.lineage-sidebar,.branch-sidebar) {
+  background:var(--card-bg); border-color:var(--card-border); color:var(--card-text);
+}
+body.platform-workspace .app-main :is(.branch-spouse-summary,.lineage-spouse-summary) { color:#7752a5; }
+body.platform-workspace .app-main .meta-info { color:var(--card-muted); }
+
+/* Dark mode uses the same hierarchy, spacing and accent, with dark surfaces. */
+body.platform-workspace.dark-mode {
+  --card-bg:#142238;
+  --card-bg-soft:#192b42;
+  --card-border:#30445d;
+  --card-divider:#2a3d55;
+  --card-title:#f0f6fc;
+  --card-text:#d2deeb;
+  --card-muted:#9aadc2;
+  --card-chip-bg:#20354d;
+  --card-chip-text:#d6e6f4;
+  --card-shadow:0 5px 16px rgba(0,0,0,.18);
+  --card-shadow-hover:0 12px 26px rgba(0,0,0,.28);
+}
+body.platform-workspace.dark-mode .app-main :is(.member-card,.member-card-red,.member-card-blue) {
+  background:var(--card-bg)!important; border-color:var(--card-border)!important; color:var(--card-text)!important;
+}
+body.platform-workspace.dark-mode .app-main :is(.member-card-header,.card-header-red,.card-header-blue,.member-card-tags) {
+  background:var(--card-bg-soft)!important; border-color:var(--card-divider)!important;
+}
+body.platform-workspace.dark-mode .app-main :is(.member-card-name,.member-name-red,.member-name-blue,.member-card-body,.meta-info,.parent-info,.sub-name) {
+  color:var(--card-title)!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-id {
+  background:#0f1c2e!important; border-color:#3a506a!important; color:#a9bdd1!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card-body .jump-link { color:#79c8ee!important; border-bottom-color:#397b9d!important; }
+body.platform-workspace.dark-mode .app-main .tag-gen { background:#203d62!important; color:#c7e3ff!important; border-color:#355a82!important; }
+body.platform-workspace.dark-mode .app-main .tag-branch { background:#164a3b!important; color:#b6f0d7!important; border-color:#286a55!important; }
+body.platform-workspace.dark-mode .app-main .tag-inlaw { background:#59421d!important; color:#ffe2a3!important; border-color:#80602b!important; }
+body.platform-workspace.dark-mode .app-main .member-card.deceased {
+  background:linear-gradient(145deg,#29251f,#211f1c)!important; border-color:#55483a!important; border-left:4px solid #a58a68!important;
+}
+body.platform-workspace.dark-mode .app-main .member-card.deceased :is(.member-card-name,.member-card-body) { color:#e9dfd1!important; }
+body.platform-workspace.dark-mode .app-main :is(.card-details,.lineage-content,.branch-content,.lineage-sidebar,.branch-sidebar) {
+  background:#101d30!important; border-color:var(--card-divider)!important; color:var(--card-text)!important;
+}
+body.platform-workspace.dark-mode .app-main .expand-toggle {
+  background:#1b2d44!important; border-color:#3a506a!important; color:#d7e4f1!important;
+}
+body.platform-workspace.dark-mode .app-main .branch-spouse-summary,
+body.platform-workspace.dark-mode .app-main .lineage-spouse-summary { color:#c4a7f2!important; }
+body.platform-workspace.dark-mode .app-main .gen-btn {
+  background:#17283e!important; border-color:#30465f!important; color:#d7e4f1!important;
+}
+body.platform-workspace.dark-mode .app-main .gen-btn.active,
+body.platform-workspace.dark-mode .app-main #branchListSidebar .gen-btn.active {
+  background:linear-gradient(120deg,#087f91,#126b80)!important; border-color:#20b8c9!important; color:#fff!important;
+}
+@media(max-width:760px) {
+  body.platform-workspace .app-main :is(.member-card,.member-card-red,.member-card-blue) { border-radius:12px; }
+  body.platform-workspace .app-main .member-card-body { padding:10px 11px; font-size:12px; gap:6px; }
+  body.platform-workspace .app-main :is(.card-header-red,.card-header-blue) { padding:12px; }
+}
