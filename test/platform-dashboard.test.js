@@ -28,6 +28,10 @@ test('platform dashboard renders live KPI, status and tenant summary containers'
     assert.ok(script.includes('renderOverview(overview)'));
     assert.ok(script.includes('renderClans(clanData.clans'));
     assert.ok(html.includes('@media(max-width:560px)'));
+    assert.match(html, /\.hero\{[^}]*position:sticky/);
+    assert.match(html, /\.hero\{[^}]*top:74px/);
+    assert.ok(script.includes("textContent=accountEmail||'Tài khoản quản trị'"));
+    assert.ok(!script.includes("(localStorage.getItem('userName')||'')+(localStorage.getItem('userEmail')"));
 });
 
 test('Google Sheets configuration verifies access and required tabs before saving', () => {
