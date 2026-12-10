@@ -633,8 +633,8 @@ router.post('/clans/:clanId/delete-data', isSuperAdmin, async (req, res) => {
         if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
         const clan = await Clan.findById(req.params.clanId).session(session);
         if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
-        if (String(req.body?.confirmName || '').trim() !== clan.name || req.body?.confirmation !== 'XOA DU LIEU') {
-            return res.status(400).json({ success: false, message: 'Tên dòng họ hoặc cụm từ xác nhận chưa chính xác.' });
+        if (String(req.body?.confirmName || '').trim() !== clan.name) {
+            return res.status(400).json({ success: false, message: 'Tên dòng họ xác nhận chưa chính xác.' });
         }
         if (!mongoose.isValidObjectId(req.body?.backupId)) return res.status(400).json({ success: false, message: 'Cần tạo và tải bản sao lưu trước khi xóa.' });
         const backupRecord = await mongoose.connection.db.collection('platform_clan_backups').findOne({
@@ -675,8 +675,8 @@ router.post('/clans/:clanId/delete-clan', isSuperAdmin, async (req, res) => {
         if (!mongoose.isValidObjectId(req.params.clanId)) return res.status(400).json({ success: false, message: 'Mã dòng họ không hợp lệ.' });
         const clan = await Clan.findById(req.params.clanId).session(session);
         if (!clan) return res.status(404).json({ success: false, message: 'Không tìm thấy dòng họ.' });
-        if (String(req.body?.confirmName || '').trim() !== clan.name || req.body?.confirmation !== 'XOA DONG HO') {
-            return res.status(400).json({ success: false, message: 'Tên dòng họ hoặc cụm từ xác nhận chưa chính xác.' });
+        if (String(req.body?.confirmName || '').trim() !== clan.name) {
+            return res.status(400).json({ success: false, message: 'Tên dòng họ xác nhận chưa chính xác.' });
         }
         if (!mongoose.isValidObjectId(req.body?.backupId)) return res.status(400).json({ success: false, message: 'Cần tạo và tải bản sao lưu trước khi xóa.' });
         const backupRecord = await mongoose.connection.db.collection('platform_clan_backups').findOne({
